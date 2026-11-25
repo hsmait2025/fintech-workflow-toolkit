@@ -311,6 +311,69 @@ h1 { text-align: center; margin: 0 0 7px; font-size: 20px; color: var(--text); }
   font-size: 11px;
 }
 
+/* ─── Sequence-number gutter next to the amount textareas ──────── */
+.textarea-gutter-wrap {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.textarea-gutter-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(0,123,255,0.15);
+}
+.textarea-gutter-wrap textarea {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding-left: 46px;
+  line-height: 20px;
+  font-size: 14.3px;
+}
+.textarea-gutter-wrap textarea:focus {
+  border: none;
+  box-shadow: none;
+}
+.line-gutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 38px;
+  background: #f1f3f5;
+  border-right: 1px solid #d6dbe1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  border-top-left-radius: calc(var(--radius) - 1px);
+  border-bottom-left-radius: calc(var(--radius) - 1px);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11.5px;
+  font-weight: bold;
+}
+.gutter-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+.line-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  color: #0056b3;
+}
+.line-mark.empty {
+  color: #c1c9d2;
+  font-style: italic;
+  font-weight: normal;
+}
+
 textarea {
   width: 100%;
   height: var(--textarea-h);
@@ -364,7 +427,7 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,123,2
 
 .bill-entry-header {
   display: grid;
-  grid-template-columns: 39px 1fr 1fr 0.9fr 0.9fr 33px;
+  grid-template-columns: 39px 1fr 1fr 0.9fr 0.9fr 86px;
   background: var(--accent);
   color: white;
   font-weight: bold;
@@ -375,7 +438,7 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,123,2
 }
 .bill-entry-header div { padding: 6px 2px; text-align: center; }
 
-.bill-row { display: grid; grid-template-columns: 39px 1fr 1fr 0.9fr 0.9fr 33px; transition: background 0.2s; }
+.bill-row { display: grid; grid-template-columns: 39px 1fr 1fr 0.9fr 0.9fr 86px; transition: background 0.2s; }
 .bill-row:nth-child(even) { background: #f9fbff; }
 .bill-row input {
   border: none;
@@ -406,20 +469,41 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,123,2
 .bill-row.row-mismatch { background-color: #ffe6e6 !important; }
 .bill-row.row-mismatch input { color: var(--danger) !important; font-weight: bold; }
 
-.delete-btn {
-  border: none;
-  background: var(--danger);
-  color: white;
-  cursor: pointer;
-  font-weight: bold;
-  font-size: 13.2px;
-  padding: 0;
+/* ─── Per-row action strip (move / insert / delete) ───────────── */
+.row-actions {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s;
+  gap: 2px;
+  padding: 0 2px;
+  background: #f1f3f5;
+  border-bottom: 1px solid #e1e5ea;
+  border-right: 1px solid #e1e5ea;
 }
-.delete-btn:hover { background: #b02a37; }
+.row-btn {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 1;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, transform 0.1s;
+}
+.row-btn.move-btn        { background: #6c757d; }
+.row-btn.move-btn:hover  { background: #5a6268; opacity: 1; }
+.row-btn.insert-btn      { background: var(--success); }
+.row-btn.insert-btn:hover{ background: #1e7e34; opacity: 1; }
+.row-btn.delete-btn      { background: var(--danger); }
+.row-btn.delete-btn:hover{ background: #b02a37; opacity: 1; }
+.row-btn:active          { transform: scale(0.94); }
 
 .crosscheck-status {
   margin-top: 4.5px;
@@ -644,6 +728,7 @@ th { background: #ffffff; color: black; }
       <div class="shortcut-item"><kbd>?</kbd> : Open Shortcuts Legend</div>
       <div class="shortcut-item"><kbd>Enter</kbd> : Next Invoice Field</div>
       <div class="shortcut-item"><kbd>↑</kbd> / <kbd>↓</kbd> : Navigate Grid Inputs</div>
+      <div class="shortcut-item"><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> : Move bill row up / down</div>
       <div class="shortcut-item"><kbd>Alt</kbd> + <kbd>T</kbd> : New Tab</div>
       <div class="shortcut-item"><kbd>Alt</kbd> + <kbd>W</kbd> : Close Current Tab</div>
       <div class="shortcut-item"><kbd>Alt</kbd> + <kbd>PgDn</kbd> : Next Tab</div>
@@ -685,6 +770,9 @@ th { background: #ffffff; color: black; }
       <strong>Bill Amount Format:</strong> Amounts line by line &nbsp;|&nbsp; Blank line = next bill &nbsp;|&nbsp;
       Supports calculations like <strong>120+45+10</strong> &nbsp;|&nbsp;
       <strong>Double-click</strong> on a computed total to bring the original equation back
+      <br>
+      <strong>Re-order:</strong> use <strong>▲ ▼</strong> in Bill Details — Bill Amount Entry &amp; Crosscheck follow automatically.
+      Deleting a row keeps its figures (they are parked at the end). Grey italic numbers mark a bill with no value yet.
     </div>
     <button class="auto-btn" id="openShortcutsBtn" type="button">Shortcuts (?)</button>
   </div>
@@ -728,7 +816,7 @@ th { background: #ffffff; color: black; }
           <div role="columnheader">Expense Head</div>
           <div role="columnheader">Date</div>
           <div role="columnheader">Bill Amount</div>
-          <div role="columnheader">Del</div>
+          <div role="columnheader">Actions</div>
         </div>
       </div>
     </div>
@@ -741,7 +829,10 @@ th { background: #ffffff; color: black; }
           <div class="live-total-box" aria-live="polite">Live Total : <span id="liveBillTotal">0</span></div>
         </div>
       </div>
-      <textarea id="billAmounts" placeholder="Enter bill amounts here..." aria-label="Bill amounts"></textarea>
+      <div class="textarea-gutter-wrap">
+        <div class="line-gutter" id="billGutter" aria-hidden="true"><div class="gutter-inner"></div></div>
+        <textarea id="billAmounts" placeholder="Enter bill amounts here..." aria-label="Bill amounts"></textarea>
+      </div>
     </div>
 
     <div class="entry-box">
@@ -751,7 +842,10 @@ th { background: #ffffff; color: black; }
           <div class="live-total-box" aria-live="polite">Live Total : <span id="liveCrossTotal">0</span></div>
         </div>
       </div>
-      <textarea id="crossCheckBox" placeholder="Enter crosscheck amounts here..." aria-label="Crosscheck amounts"></textarea>
+      <div class="textarea-gutter-wrap">
+        <div class="line-gutter" id="crossGutter" aria-hidden="true"><div class="gutter-inner"></div></div>
+        <textarea id="crossCheckBox" placeholder="Enter crosscheck amounts here..." aria-label="Crosscheck amounts"></textarea>
+      </div>
       <div class="crosscheck-status" id="crosscheckStatus" role="status" aria-live="polite">Waiting for Crosscheck…</div>
     </div>
 
@@ -846,7 +940,7 @@ const state = {
 
 /* ─── Tab workspace state ──────────────────────────────────────── */
 const tabsState = { tabs: [], activeId: null };
-let tabIdCounter = 1;          // ← ID generator ONLY (never displayed)
+let tabIdCounter = 1;
 let currentProcessed = null;
 
 let storageWarned = false;
@@ -1013,35 +1107,12 @@ function hideSummary() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   EXPRESSION MEMORY — "edit the equation, not the answer"
-   ───────────────────────────────────────────────────────────────
-   When a line such as  200+100  is evaluated to  300 , the pair
-   (result → expression) is remembered for that tab. The ORIGINAL
-   EQUATION is brought back on demand, but ONLY by ONE gesture:
-
-       • a DOUBLE-CLICK on a computed total.
-
-   Everything else is left completely alone:
-       • single clicks  → normal caret placement / word selection
-       • Backspace      → deletes the digit under the caret
-       • Delete         → deletes the character under the caret
-       • arrow keys     → caret movement only
-       • Home / End     → caret movement only
-       • PageUp / PageDn→ caret movement only
-       • focus / blur   → focus is focus; blur still collapses any
-                          formula that is left un-collapsed.
+   EXPRESSION MEMORY
    ═══════════════════════════════════════════════════════════════ */
 
 const EXPR_MEMORY_LIMIT = 300;
 const PURE_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
-/**
- * Evaluate one amount line: either a plain number (commas tolerated)
- * or a safe arithmetic expression. This is what parseAmountBlocks()
- * and parseCrossCheckBlocks() now use, so a formula that is still
- * sitting un-collapsed in the box is never mis-read as its first
- * operand (the old parseFloat("200+100") === 200 defect).
- */
 function evalAmountLine(rawLine) {
   const s = String(rawLine ?? "").trim();
   if (!s) return NaN;
@@ -1056,12 +1127,9 @@ function evalAmountLine(rawLine) {
   return isFinite(fallback) ? fallback : NaN;
 }
 
-/** Format an evaluated value exactly the way the Enter key does. */
 function formatEvaluated(result) {
   return result % 1 === 0 ? String(result) : String(Number(result.toFixed(2)));
 }
-
-/* ── per-tab memory store (survives tab switches + reloads) ───── */
 
 function memoryOf() {
   const tab = getActiveTab();
@@ -1077,7 +1145,6 @@ function rememberExpression(lineIndex, expr, resultText) {
   const expression = String(expr).slice(0, MAX_EXPR_LEN);
   const result     = String(resultText).slice(0, 40);
 
-  /* Re-evaluating the same line over and over must not flood the log. */
   const tail = mem[mem.length - 1];
   if (tail && tail.expr === expression && tail.result === result && tail.line === lineIndex) return;
 
@@ -1092,14 +1159,10 @@ function findExpression(lineIndex, resultText) {
   const key = String(resultText).trim();
   if (!key) return null;
 
-  /* 1st pass — same line index AND same value: the exact hit. */
   for (let i = mem.length - 1; i >= 0; i--) {
     if (mem[i].line === lineIndex && mem[i].result === key) return mem[i].expr;
   }
 
-  /* 2nd pass — the line moved (rows inserted/deleted), so fall back to
-     a value match, but ONLY when that value was ever produced by one
-     single formula. Ambiguous values stay untouched — safety first.  */
   let candidate = null;
   for (let i = mem.length - 1; i >= 0; i--) {
     if (mem[i].result !== key) continue;
@@ -1108,8 +1171,6 @@ function findExpression(lineIndex, resultText) {
   }
   return candidate;
 }
-
-/* ── caret / line geometry helpers ────────────────────────────── */
 
 function lineInfoAt(value, pos) {
   const start = value.lastIndexOf("\n", pos - 1) + 1;
@@ -1126,18 +1187,6 @@ function replaceLine(ta, start, end, newText) {
   ta.selectionStart = ta.selectionEnd = caret;
 }
 
-/* ── restoring the original equation ──────────────────────────── */
-
-/**
- * Return everything needed to swap a remembered RESULT back to its
- * ORIGINAL EQUATION, based on whatever line the caret anchor sits on.
- *
- * The selection is deliberately NOT required to be collapsed — a
- * double-click first selects a word, and we still want the swap to
- * fire in that state.
- *
- * Returns null when there is nothing to restore.
- */
 function findRestorableLine(ta) {
   if (!ta) return null;
 
@@ -1158,13 +1207,6 @@ function findRestorableLine(ta) {
   return { start, end, expr, result: trimmed };
 }
 
-/**
- * Swap the current line back to the original equation.
- * The caret parks at the end so the wrong operand can be fixed
- * straight away.
- *
- * Triggered by exactly ONE gesture: a double-click on the total.
- */
 function restoreExpressionLine(ta) {
   const hit = findRestorableLine(ta);
   if (!hit) return false;
@@ -1172,7 +1214,6 @@ function restoreExpressionLine(ta) {
   return true;
 }
 
-/** Esc — collapse the restored equation back to its total. */
 function revertExpressionLine(ta) {
   if (!ta || ta.selectionStart !== ta.selectionEnd) return false;
 
@@ -1189,10 +1230,6 @@ function revertExpressionLine(ta) {
   return true;
 }
 
-/**
- * Collapse every formula line in the box (used on blur and before
- * Process) so the visible text, the counters and the export agree.
- */
 function evaluateAllExpressions(ta) {
   if (!ta) return false;
 
@@ -1216,16 +1253,6 @@ function evaluateAllExpressions(ta) {
   return true;
 }
 
-/**
- * Wire the caret-aware behaviour onto one amount textarea.
- *
- * The ONLY restore trigger is a double-click. Single clicks, focus,
- * blur, and every arrow / navigation key are left completely alone:
- * the textarea behaves like a normal text field.
- *
- * Blur still collapses any formula that is left un-collapsed, so the
- * box always leaves focus holding its computed total.
- */
 function attachExpressionMemory(ta) {
   if (!ta) return;
 
@@ -1240,8 +1267,96 @@ function attachExpressionMemory(ta) {
       updateTextBillCounter();
       updateBillAmountSums(true);
     }
+    refreshGutters();
     saveToStorage();
   });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BILL SEQUENCE GUTTER
+   ───────────────────────────────────────────────────────────────
+   Each amount textarea has a gutter on its left that shows the
+   bill's sequence number, aligned to its first line. One number per
+   block in Bill Amount Entry; one per line in Crosscheck.
+
+   The numbers are POSITIONAL — move a row in Bill Details and the
+   numbers renumber themselves automatically, because the block/line
+   that travelled with it now sits at a new index.
+   ═══════════════════════════════════════════════════════════════ */
+
+const GUTTER_LINE_HEIGHT = 20;   // must match CSS line-height
+const GUTTER_PAD_TOP     = 7;    // must match textarea padding-top
+
+function refreshGutters() {
+  const billTa      = document.getElementById("billAmounts");
+  const crossTa     = document.getElementById("crossCheckBox");
+  const billGutter  = document.getElementById("billGutter");
+  const crossGutter = document.getElementById("crossGutter");
+
+  if (billTa && billGutter) {
+    renderGutter(billGutter, computeBlockMarks(billTa.value), billTa.scrollTop);
+  }
+  if (crossTa && crossGutter) {
+    renderGutter(crossGutter, computeLineMarks(crossTa.value), crossTa.scrollTop);
+  }
+}
+
+function renderGutter(gutterEl, marks, scrollTop) {
+  const inner = gutterEl.querySelector(".gutter-inner");
+  if (!inner) return;
+  inner.replaceChildren();
+  marks.forEach(m => {
+    const span = document.createElement("span");
+    span.className = "line-mark" + (m.empty ? " empty" : "");
+    span.textContent = m.num;
+    span.style.top = (GUTTER_PAD_TOP + m.line * GUTTER_LINE_HEIGHT) + "px";
+    inner.appendChild(span);
+  });
+  inner.style.transform = `translateY(${-(scrollTop || 0)}px)`;
+}
+
+/**
+ * One mark per block in Bill Amount Entry, placed at the first line
+ * of the block. Mirrors parseAmountBlocks' split logic so the count
+ * always matches the number of "bills".
+ */
+function computeBlockMarks(raw) {
+  if (!raw.trim()) return [];
+  const blocks = raw.split(/\n[ \t]*\n/);
+  const marks = [];
+  let lineIdx = 0;
+  blocks.forEach((block, bi) => {
+    marks.push({ line: lineIdx, num: bi + 1, empty: block.trim() === "" });
+    lineIdx += block.split("\n").length;
+    if (bi < blocks.length - 1) lineIdx += 1; // the blank separator line
+  });
+  return marks;
+}
+
+/**
+ * One mark per line in Crosscheck (trailing blanks are ignored).
+ * Blank interior lines still get a mark so the user can see which
+ * bill has no crosscheck value yet.
+ */
+function computeLineMarks(raw) {
+  if (!raw.trim()) return [];
+  const lines = raw.split("\n");
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  return lines.map((line, i) => ({
+    line: i,
+    num: i + 1,
+    empty: line.trim() === ""
+  }));
+}
+
+/** Cheap transform-only update on scroll (no re-render). */
+function syncGutterScrolls() {
+  const billTa  = document.getElementById("billAmounts");
+  const crossTa = document.getElementById("crossCheckBox");
+  const billInner  = document.getElementById("billGutter")?.querySelector(".gutter-inner");
+  const crossInner = document.getElementById("crossGutter")?.querySelector(".gutter-inner");
+  if (billTa && billInner)   billInner.style.transform  = `translateY(${-billTa.scrollTop}px)`;
+  if (crossTa && crossInner) crossInner.style.transform = `translateY(${-crossTa.scrollTop}px)`;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1262,7 +1377,7 @@ function nextTabId() {
 function makeTabObject() {
   return {
     id: nextTabId(),
-    name: "Tab",               // ← placeholder; real number set by renumberTabs()
+    name: "Tab",
     mode: "horizontal",
     showExpenseHead: false,
     tableTitle: "",
@@ -1272,7 +1387,7 @@ function makeTabObject() {
     bills: [{ invoice: "", expense: "", date: "" }],
     processed: null,
     receipt: "",
-    exprMemory: []             // ← evaluation history for this tab
+    exprMemory: []
   };
 }
 
@@ -1280,7 +1395,6 @@ function renumberTabs() {
   tabsState.tabs.forEach((t, i) => { t.name = "Tab " + (i + 1); });
 }
 
-/** Read the live DOM into a plain, serialisable workspace snapshot. */
 function captureWorkspace() {
   const rows = document.querySelectorAll(".bill-row");
   const bills = Array.from(rows).map(row => ({
@@ -1302,7 +1416,6 @@ function captureWorkspace() {
   };
 }
 
-/** Push a workspace snapshot back into the live DOM. */
 function applyWorkspace(ws) {
   if (!ws) return;
 
@@ -1344,6 +1457,7 @@ function applyWorkspace(ws) {
   updateTextBillCounter();
   updateBillAmountSums(false);
   checkCrossTotal();
+  refreshGutters();
 }
 
 function tabHasData(t) {
@@ -1384,7 +1498,6 @@ function normalizeTab(raw) {
     };
   }
 
-  /* Expression memory must survive a reload but is never trusted blindly. */
   const exprMemory = Array.isArray(t.exprMemory)
     ? t.exprMemory
         .filter(e => e && typeof e.expr === "string" && typeof e.result === "string")
@@ -1649,7 +1762,6 @@ function restoreFromStorage() {
   }
 }
 
-/** Boot the tab system — restore saved tabs, or migrate an old session. */
 function bootTabs() {
   let payload = null;
   try {
@@ -1685,7 +1797,6 @@ function bootTabs() {
     return;
   }
 
-  /* First run (or upgrade from the pre-tab version) */
   restoreFromStorage();
 
   const first = makeTabObject();
@@ -1717,7 +1828,7 @@ function createBillRow(invoice = "", expense = "", date = "", silent = false) {
   const grid = document.getElementById("billEntryGrid");
   if (grid.querySelectorAll(".bill-row").length >= MAX_ROWS) {
     if (!silent) showToast(`Row limit reached (${MAX_ROWS}).`, "warn");
-    return;
+    return null;
   }
 
   const safeInvoice = String(invoice).slice(0, MAX_FIELD_LEN);
@@ -1732,9 +1843,25 @@ function createBillRow(invoice = "", expense = "", date = "", silent = false) {
   const dateInput = el("input", { type: "text", class: "date-input", autocomplete: "off", maxlength: MAX_DATE_LEN, "aria-label": "Bill Date" });
   dateInput.value = safeDate;
   const amountInput = el("input", { type: "text", class: "amount-sum-input", readonly: true, tabindex: "-1", value: "0", "aria-label": "Bill Amount (read only)" });
-  const delBtn = el("button", { type: "button", class: "delete-btn", "aria-label": "Delete row", text: "✕" });
 
-  const row = el("div", { class: "bill-row", role: "row" }, [snoInput, invoiceInput, expenseInput, dateInput, amountInput, delBtn]);
+  /* ── row actions: move ▲ ▼ / insert + / delete ✕ ─────────────── */
+  const upBtn     = el("button", { type: "button", class: "row-btn move-btn",   title: "Move this bill up (Alt+↑)",   "aria-label": "Move row up",      text: "▲" });
+  const downBtn   = el("button", { type: "button", class: "row-btn move-btn",   title: "Move this bill down (Alt+↓)", "aria-label": "Move row down",    text: "▼" });
+  const insertBtn = el("button", { type: "button", class: "row-btn insert-btn", title: "Insert a bill below",         "aria-label": "Insert row below", text: "+" });
+  const delBtn    = el("button", { type: "button", class: "row-btn delete-btn", title: "Delete row (figures are kept)", "aria-label": "Delete row",     text: "✕" });
+
+  const actions = el("div", { class: "row-actions" }, [upBtn, downBtn, insertBtn, delBtn]);
+
+  const row = el("div", { class: "bill-row", role: "row" },
+    [snoInput, invoiceInput, expenseInput, dateInput, amountInput, actions]);
+
+  upBtn.addEventListener("click", () => {
+    if (moveRow(row, -1)) row.querySelector(".invoice-input")?.focus();
+  });
+  downBtn.addEventListener("click", () => {
+    if (moveRow(row, 1)) row.querySelector(".invoice-input")?.focus();
+  });
+  insertBtn.addEventListener("click", () => insertRowBelow(row));
   delBtn.addEventListener("click", () => deleteRow(delBtn));
 
   grid.appendChild(row);
@@ -1745,22 +1872,167 @@ function createBillRow(invoice = "", expense = "", date = "", silent = false) {
     updateBillAmountSums(false);
     row.scrollIntoView({ block: "end", behavior: "smooth" });
   }
+  return row;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   KEEPING THE THREE WINDOWS IN LOCK-STEP
+   ───────────────────────────────────────────────────────────────
+   Bill Details row  i  ↔  amount block i  ↔  crosscheck line i
+
+     • move a row     → the matching block / line travels with it
+     • insert a row   → an empty block / line is opened for it
+     • delete a row   → the block / line is NOT destroyed; it is
+                        parked at the end so no calculation is lost
+   ═══════════════════════════════════════════════════════════════ */
+
+const BLOCK_SEP_RE = /\n[ \t]*\n/;
+
+function splitBlocks(raw) {
+  return raw.trim() ? raw.split(BLOCK_SEP_RE) : [];
+}
+
+function splitLines(raw) {
+  const lines = raw.split("\n");
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  return raw.trim() ? lines : [];
+}
+
+function swapEntryPositions(a, b) {
+  if (a === b) return;
+  swapTextBlockAt(document.getElementById("billAmounts"),  a, b);
+  swapTextLineAt(document.getElementById("crossCheckBox"), a, b);
+}
+
+function swapTextBlockAt(ta, a, b) {
+  if (!ta) return;
+  const blocks = splitBlocks(ta.value);
+  if (!blocks.length) return;
+  const max = Math.max(a, b);
+  while (blocks.length <= max) blocks.push("");
+  const tmp = blocks[a]; blocks[a] = blocks[b]; blocks[b] = tmp;
+  ta.value = blocks.join("\n\n");
+}
+
+function swapTextLineAt(ta, a, b) {
+  if (!ta) return;
+  const lines = splitLines(ta.value);
+  if (!lines.length) return;
+  const max = Math.max(a, b);
+  while (lines.length <= max) lines.push("");
+  const tmp = lines[a]; lines[a] = lines[b]; lines[b] = tmp;
+  ta.value = lines.join("\n");
+}
+
+function openEntrySlotAt(index) {
+  openTextBlockAt(document.getElementById("billAmounts"),  index);
+  openTextLineAt(document.getElementById("crossCheckBox"), index);
+}
+
+function openTextBlockAt(ta, index) {
+  if (!ta) return;
+  const blocks = splitBlocks(ta.value);
+  if (!blocks.length) return;
+  while (blocks.length < index) blocks.push("");
+  blocks.splice(index, 0, "");
+  ta.value = blocks.join("\n\n");
+}
+
+function openTextLineAt(ta, index) {
+  if (!ta) return;
+  const lines = splitLines(ta.value);
+  if (!lines.length) return;
+  while (lines.length < index) lines.push("");
+  lines.splice(index, 0, "");
+  ta.value = lines.join("\n");
+}
+
+function parkEntryAtEnd(index) {
+  const a = parkTextBlockAt(document.getElementById("billAmounts"),  index);
+  const b = parkTextLineAt(document.getElementById("crossCheckBox"), index);
+  return a || b;
+}
+
+function parkTextBlockAt(ta, index) {
+  if (!ta) return false;
+  const blocks = splitBlocks(ta.value);
+  if (index >= blocks.length) return false;
+  const [moved] = blocks.splice(index, 1);
+  blocks.push(moved);
+  ta.value = blocks.join("\n\n");
+  return moved.trim().length > 0;
+}
+
+function parkTextLineAt(ta, index) {
+  if (!ta) return false;
+  const lines = splitLines(ta.value);
+  if (index >= lines.length) return false;
+  const [moved] = lines.splice(index, 1);
+  lines.push(moved);
+  ta.value = lines.join("\n");
+  return moved.trim().length > 0;
+}
+
+function refreshAfterRowChange() {
+  updateSNos();
+  updateBillAmountSums(false);
+  updateTextBillCounter();
+  checkCrossTotal();
+  refreshGutters();           // ← renumber the gutter immediately
+  hideSummary();
+  saveToStorage();
+}
+
+function moveRow(row, dir) {
+  const rows = Array.from(document.querySelectorAll(".bill-row"));
+  const idx = rows.indexOf(row);
+  if (idx === -1) return false;
+  const target = idx + dir;
+  if (target < 0 || target >= rows.length) return false;
+
+  swapEntryPositions(idx, target);
+
+  const grid = document.getElementById("billEntryGrid");
+  if (dir < 0) grid.insertBefore(row, rows[target]);
+  else         grid.insertBefore(rows[target], row);
+
+  refreshAfterRowChange();
+  return true;
+}
+
+function insertRowBelow(refRow) {
+  const rows = Array.from(document.querySelectorAll(".bill-row"));
+  const idx = rows.indexOf(refRow);
+  if (idx === -1) return;
+
+  const newRow = createBillRow("", "", "", true);
+  if (!newRow) return;
+  refRow.insertAdjacentElement("afterend", newRow);
+
+  openEntrySlotAt(idx + 1);
+  refreshAfterRowChange();
+  newRow.querySelector(".invoice-input")?.focus();
 }
 
 function deleteRow(btn) {
   const row = btn.closest(".bill-row");
   if (!row) return;
-  const rows = document.querySelectorAll(".bill-row");
+  const rows = Array.from(document.querySelectorAll(".bill-row"));
   if (rows.length <= 1) return;
-  const idx = Array.from(rows).indexOf(row);
+  const idx = rows.indexOf(row);
+
+  const parked = parkEntryAtEnd(idx);
+
   row.remove();
-  updateSNos();
-  updateBillAmountSums(false);
-  checkCrossTotal();
-  saveToStorage();
+  refreshAfterRowChange();
+
   const remaining = document.querySelectorAll(".bill-row");
   const target = remaining[Math.min(idx, remaining.length - 1)];
   target?.querySelector(".invoice-input")?.focus();
+
+  if (parked) {
+    showToast("Row deleted — its amount entry was moved to the end and kept.", "warn");
+  }
 }
 
 function updateSNos() {
@@ -1772,12 +2044,24 @@ function updateSNos() {
 }
 
 function handleGridInputKeydown(e) {
-  if (e.key !== "Enter" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   const curInput = e.target;
   const curRow = curInput.closest(".bill-row");
   if (!curRow) return;
   const rows = Array.from(document.querySelectorAll(".bill-row"));
   const idx = rows.indexOf(curRow);
+
+  if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    e.preventDefault();
+    e.stopPropagation();
+    let selector = ".invoice-input";
+    if (curInput.classList.contains("expense-input")) selector = ".expense-input";
+    if (curInput.classList.contains("date-input"))    selector = ".date-input";
+    const dir = e.key === "ArrowUp" ? -1 : 1;
+    if (moveRow(curRow, dir)) curRow.querySelector(selector)?.focus();
+    return;
+  }
+
+  if (e.key !== "Enter" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
 
   if (e.key === "Enter") {
     e.preventDefault();
@@ -1904,7 +2188,7 @@ function parseAmountBlocks(raw) {
     const amounts = [];
     let total = 0;
     blocks[i].split("\n").forEach(line => {
-      const n = evalAmountLine(line);          // ← was parseFloat(line.trim())
+      const n = evalAmountLine(line);
       if (!isNaN(n) && isFinite(n)) { amounts.push(n); total += n; }
     });
     result.push({ amounts, total });
@@ -1912,11 +2196,24 @@ function parseAmountBlocks(raw) {
   return result;
 }
 
+/**
+ * Positional crosscheck parser.
+ *
+ * Each line of the box is one bill — even a blank line keeps its slot
+ * so inserting / moving a bill in Bill Details keeps the comparison
+ * aligned. Trailing blanks (from a stray Enter) are ignored.
+ *
+ * Blank or unparseable line → 0 for that bill.
+ */
 function parseCrossCheckBlocks(raw) {
-  return String(raw)
-    .split("\n")
-    .map(l => evalAmountLine(l))               // ← was parseFloat(l.trim())
-    .filter(n => !isNaN(n) && isFinite(n));
+  const s = String(raw);
+  if (!s.trim()) return [];
+  const lines = s.split("\n");
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  return lines.map(line => {
+    const v = evalAmountLine(line);
+    return isFinite(v) ? v : 0;
+  });
 }
 
 function updateTextBillCounter() {
@@ -1943,21 +2240,6 @@ function updateBillAmountSums(autoCreate = true) {
   });
 }
 
-/**
- * Amount-box keyboard contract:
- *
- *   Enter  → evaluate the current line, remember the formula,
- *            and open a fresh line below.
- *   Esc    → collapse a restored equation back to its total.
- *
- *   Backspace / Delete / arrow keys / Home / End / PageUp / PageDown
- *          → untouched. They are native editing and caret movement
- *            and must NEVER rewrite the line under the caret.
- *
- * The only gesture that brings back a remembered equation is a
- * DOUBLE-CLICK on the computed total, wired up in
- * attachExpressionMemory().
- */
 function enableCalculation(id) {
   const node = document.getElementById(id);
   if (!node) return;
@@ -1965,9 +2247,8 @@ function enableCalculation(id) {
   node.addEventListener("keydown", function (e) {
     const ta = this;
 
-    /* ── Esc : keep the computed total, drop the restored formula ── */
     if (e.key === "Escape") {
-      if (revertExpressionLine(ta)) { e.preventDefault(); e.stopPropagation(); }
+      if (revertExpressionLine(ta)) { e.preventDefault(); e.stopPropagation(); refreshGutters(); }
       return;
     }
 
@@ -1985,7 +2266,7 @@ function enableCalculation(id) {
       if (!isNaN(result)) {
         replacement = result % 1 === 0 ? String(result) : String(Number(result.toFixed(2)));
         if (!PURE_NUMBER_RE.test(line)) {
-          rememberExpression(lineIndex, line, replacement);   // ← the edit-history entry
+          rememberExpression(lineIndex, line, replacement);
         }
       }
     }
@@ -1993,12 +2274,12 @@ function enableCalculation(id) {
     ta.value = val.substring(0, start) + replacement + "\n" + val.substring(end);
     ta.selectionStart = ta.selectionEnd = start + replacement.length + 1;
 
-    /* Editing invalidates the previously-processed summary. */
     hideSummary();
 
     checkCrossTotal();
     updateTextBillCounter();
     updateBillAmountSums(true);
+    refreshGutters();
     saveToStorage();
   });
 }
@@ -2020,14 +2301,6 @@ function setCrosscheckStatus(parts, cls) {
   container.className = "crosscheck-status" + (cls ? " " + cls : "");
 }
 
-/**
- * Single source of truth for both:
- *   • the LIVE totals printed against each entry box, and
- *   • the cross-check verdict (row highlighting + status line).
- *
- * Every code path that mutates the amount boxes ends up here, so the
- * two views can never drift apart.
- */
 function checkCrossTotal() {
   const rawAmounts = document.getElementById("billAmounts").value.trim();
   const rawCross   = document.getElementById("crossCheckBox").value.trim();
@@ -2038,7 +2311,6 @@ function checkCrossTotal() {
   const billTotal  = amountBlocks.reduce((acc, b) => acc + b.total, 0);
   const crossTotal = crossLines.reduce((acc, v) => acc + v, 0);
 
-  /* ── LIVE totals against both entry boxes ───────────────────── */
   const billEl  = document.getElementById("liveBillTotal");
   const crossEl = document.getElementById("liveCrossTotal");
   if (billEl && crossEl) {
@@ -2057,7 +2329,6 @@ function checkCrossTotal() {
     }
   }
 
-  /* ── Row-level mismatch highlighting ───────────────────────── */
   const rows = document.querySelectorAll(".bill-row");
   rows.forEach(r => r.classList.remove("row-mismatch"));
 
@@ -2431,7 +2702,6 @@ function clearPreview() {
   emptyMsg.textContent = "No data processed yet.";
   chipsContainer.appendChild(emptyMsg);
 
-  /* No processed data → the Grand Total must stay out of sight. */
   hideSummary();
 }
 
@@ -2468,7 +2738,6 @@ function renderResults(billData, title) {
     chipsContainer.appendChild(chip);
   });
 
-  /* Process has run → reveal the Grand Total card. */
   showSummary();
 
   checkCrossTotal();
@@ -2480,8 +2749,6 @@ function renderResults(billData, title) {
    ═══════════════════════════════════════════════════════════════ */
 
 function processData(silent = false) {
-  /* Collapse any formula still sitting in the entry boxes first, so the
-     preview, the counters and the export can never disagree. */
   evaluateAllExpressions(document.getElementById("billAmounts"));
   evaluateAllExpressions(document.getElementById("crossCheckBox"));
 
@@ -2490,6 +2757,7 @@ function processData(silent = false) {
   const raw = document.getElementById("billAmounts").value.trim();
   if (!raw) {
     if (!silent) showToast("No amounts entered yet.", "warn");
+    refreshGutters();
     return;
   }
 
@@ -2509,6 +2777,7 @@ function processData(silent = false) {
 
   updateTextBillCounter();
   updateBillAmountSums(false);
+  refreshGutters();
   saveToStorage();
 
   if (!silent) showToast("Table generated successfully!", "success");
@@ -2544,6 +2813,7 @@ function processCSVImport() {
 
   updateSNos();
   updateBillAmountSums(false);
+  refreshGutters();
   toggleModal("csvModal", false);
   document.getElementById("csvInput").value = "";
   saveToStorage();
@@ -2560,7 +2830,6 @@ function clearAll() {
     document.getElementById(id).value = "";
   });
 
-  /* The formula history belongs to the data that just got wiped. */
   const tab = getActiveTab();
   if (tab) tab.exprMemory = [];
 
@@ -2570,15 +2839,15 @@ function clearAll() {
   updateSNos();
 
   currentProcessed = null;
-  clearPreview();                    // ← hides the summary too
+  clearPreview();
 
   const rs = document.getElementById("receiptString");
   if (rs) { rs.value = ""; rs.style.height = ""; }
 
   document.getElementById("textBillCounter").textContent = "0";
 
-  /* Reset the live totals + status line in one shot. */
   checkCrossTotal();
+  refreshGutters();
 
   refreshActiveTabLabel();
   saveToStorage();
@@ -2770,21 +3039,18 @@ function wireEventListeners() {
   ["billAmounts", "crossCheckBox"].forEach(id => {
     const node = document.getElementById(id);
     node.addEventListener("input", () => {
-      /* Editing invalidates the previously-processed summary. */
       hideSummary();
       checkCrossTotal();
       if (id === "billAmounts") {
         updateTextBillCounter();
         updateBillAmountSums(true);
       }
+      refreshGutters();
       saveToStorage();
     });
+    node.addEventListener("scroll", syncGutterScrolls);
   });
 
-  /* Amount boxes: evaluate on Enter, remember the formula, and bring it
-     back on a DOUBLE-CLICK only. Esc collapses it again. Every other
-     key — Backspace, Delete, arrows, Home, End, PageUp, PageDown —
-     behaves like a normal text field. */
   ["billAmounts", "crossCheckBox"].forEach(id => {
     enableCalculation(id);
     attachExpressionMemory(document.getElementById(id));
@@ -2821,16 +3087,24 @@ function wireEventListeners() {
     }
   });
 
+  window.addEventListener("resize", refreshGutters);
+
   window.addEventListener("beforeunload", () => {
     clearTimeout(debounceTimer);
     persistTabs();
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+/* ═══════════════════════════════════════════════════════════════
+   BOOT
+   ═══════════════════════════════════════════════════════════════ */
+
+window.addEventListener("DOMContentLoaded", () => {
   wireEventListeners();
   bootTabs();
+  refreshGutters();
 });
 </script>
+
 </body>
 </html>
