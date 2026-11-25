@@ -4,10 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<!-- ─── Content Security Policy ──────────────────────────────────── -->
+<!-- ─── Content Security Policy ──────────────────────────────────────
+     Only the app's own inline script (matched by its SHA-256 hash) and
+     the pinned SheetJS file may run — no other inline or injected script.
+     IMPORTANT: after ANY edit inside the app script at the bottom,
+     the hash below must be recomputed, or the browser will block the
+     app. See update-csp-hash.js next to this file.
+     ──────────────────────────────────────────────────────────────── -->
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'self';
-               script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
+               script-src 'sha256-EnV9osple2aLZ1YIWsiXl+HnGLo+txsPKMxjxM94nv8=' https://cdn.sheetjs.com;
                style-src 'self' 'unsafe-inline';
                img-src 'self';
                font-src 'self';
@@ -20,7 +26,13 @@
 <meta name="description" content="Bill Entry Tool — enter, cross-check, and export bill amounts in horizontal or vertical layout with manual expense header tracking.">
 <title>Bill Entry Tool</title>
 
-<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<!-- SheetJS pinned to an exact version from its official CDN (the npm
+     "xlsx" package is no longer updated). `integrity` makes the browser
+     refuse the file if a single byte differs from the audited copy. -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+        integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"
+        crossorigin="anonymous"
+        referrerpolicy="no-referrer"></script>
 
 <style>
 :root {
@@ -374,6 +386,44 @@ h1 { text-align: center; margin: 0 0 7px; font-size: 20px; color: var(--text); }
   font-weight: normal;
 }
 
+/* ─── Deleted (greyed-out) bills in the amount boxes ───────────── */
+/* A translucent veil ABOVE the textarea greys out the deleted bill's
+   lines; pointer-events:none keeps the text clickable underneath. */
+.deleted-layer {
+  position: absolute;
+  top: 0; bottom: 0; left: 38px; right: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.line-gutter { z-index: 3; }
+.deleted-inner { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
+.deleted-band {
+  position: absolute;
+  left: 0; right: 0;
+  background: rgba(233, 236, 239, 0.78);
+  border-left: 3px solid #adb5bd;
+}
+.deleted-tag {
+  position: absolute;
+  top: 3px; right: 20px;              /* clear of the textarea scrollbar */
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #6c757d;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: bold;
+  line-height: 14px;
+  letter-spacing: .3px;
+  text-transform: uppercase;
+}
+.line-mark.deleted {
+  color: #9aa3ad;
+  font-weight: normal;
+  font-style: normal;
+  text-decoration: line-through;
+}
+
 textarea {
   width: 100%;
   height: var(--textarea-h);
@@ -504,6 +554,27 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,123,2
 .row-btn.delete-btn      { background: var(--danger); }
 .row-btn.delete-btn:hover{ background: #b02a37; opacity: 1; }
 .row-btn:active          { transform: scale(0.94); }
+
+/* ─── Deleted (greyed-out) row in Bill Details ─────────────────── */
+.row-btn.restore-btn {
+  display: none;
+  width: auto;
+  padding: 0 7px;
+  background: var(--accent);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.row-btn.restore-btn:hover { background: var(--accent-dark); opacity: 1; }
+.bill-row.row-deleted { background: #eceff2 !important; }
+.bill-row.row-deleted input {
+  color: #9aa3ad !important;
+  background: transparent;
+  font-weight: normal;
+  text-decoration: line-through;
+}
+.bill-row.row-deleted input.sno-input { text-decoration: none; }
+.bill-row.row-deleted .row-btn:not(.restore-btn) { display: none; }
+.bill-row.row-deleted .restore-btn { display: inline-flex; }
 
 .crosscheck-status {
   margin-top: 4.5px;
@@ -685,9 +756,17 @@ th { background: #ffffff; color: black; }
   z-index: 10000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s;
+  /* visibility:hidden takes a closed modal out of the Tab order and the
+     accessibility tree; the delay lets the fade-out finish first. */
+  visibility: hidden;
+  transition: opacity 0.2s, visibility 0s linear 0.2s;
 }
-.modal-overlay.open { opacity: 1; pointer-events: auto; }
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.2s, visibility 0s;
+}
 .modal-content {
   background: white;
   padding: 18px;
@@ -772,7 +851,7 @@ th { background: #ffffff; color: black; }
       <strong>Double-click</strong> on a computed total to bring the original equation back
       <br>
       <strong>Re-order:</strong> use <strong>▲ ▼</strong> in Bill Details — Bill Amount Entry &amp; Crosscheck follow automatically.
-      Deleting a row keeps its figures (they are parked at the end). Grey italic numbers mark a bill with no value yet.
+      <strong>✕</strong> greys a bill out in all three windows and leaves it out of every total — press <strong>↺ Restore</strong> to bring it back. Grey italic numbers mark a bill with no value yet.
     </div>
     <button class="auto-btn" id="openShortcutsBtn" type="button">Shortcuts (?)</button>
   </div>
@@ -830,6 +909,7 @@ th { background: #ffffff; color: black; }
         </div>
       </div>
       <div class="textarea-gutter-wrap">
+        <div class="deleted-layer" id="billDeletedLayer" aria-hidden="true"><div class="deleted-inner"></div></div>
         <div class="line-gutter" id="billGutter" aria-hidden="true"><div class="gutter-inner"></div></div>
         <textarea id="billAmounts" placeholder="Enter bill amounts here..." aria-label="Bill amounts"></textarea>
       </div>
@@ -843,6 +923,7 @@ th { background: #ffffff; color: black; }
         </div>
       </div>
       <div class="textarea-gutter-wrap">
+        <div class="deleted-layer" id="crossDeletedLayer" aria-hidden="true"><div class="deleted-inner"></div></div>
         <div class="line-gutter" id="crossGutter" aria-hidden="true"><div class="gutter-inner"></div></div>
         <textarea id="crossCheckBox" placeholder="Enter crosscheck amounts here..." aria-label="Crosscheck amounts"></textarea>
       </div>
@@ -1068,7 +1149,7 @@ function safeCalc(expr) {
     }
   }
   if (stack.length !== 1) return NaN;
-  return stack[0];
+  return Number(stack[0].toPrecision(15));   // 0.1+0.2 → 0.3
 }
 
 function fmtValue(num) {
@@ -1077,6 +1158,20 @@ function fmtValue(num) {
     return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   }
   return num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/**
+ * Add two amounts without binary floating-point noise
+ * (0.7 + 0.1 + 0.2 → 1, not 0.9999999999999999).
+ * 15 significant digits is the precision a double can always
+ * represent exactly, so real entered values are never altered.
+ */
+function addMoney(a, b) {
+  return Number((a + b).toPrecision(15));
+}
+
+function sumMoney(values) {
+  return values.reduce(addMoney, 0);
 }
 
 function pluralize(count, singular) {
@@ -1138,29 +1233,47 @@ function memoryOf() {
   return tab.exprMemory;
 }
 
-function rememberExpression(lineIndex, expr, resultText) {
+/*
+ * Each remembered expression records WHICH box it came from ("box" =
+ * textarea id) and its line number there. When rows are moved /
+ * inserted / deleted, remapMemoryLines() moves those line numbers with
+ * the text, so double-click restore keeps working after a re-order.
+ */
+function rememberExpression(ta, lineIndex, expr, resultText) {
   const mem = memoryOf();
   if (!mem) return;
 
+  const box        = ta?.id || "";
   const expression = String(expr).slice(0, MAX_EXPR_LEN);
   const result     = String(resultText).slice(0, 40);
 
   const tail = mem[mem.length - 1];
-  if (tail && tail.expr === expression && tail.result === result && tail.line === lineIndex) return;
+  if (tail && tail.expr === expression && tail.result === result &&
+      tail.line === lineIndex && tail.box === box) return;
 
-  mem.push({ expr: expression, result, line: lineIndex });
+  mem.push({ expr: expression, result, line: lineIndex, box });
   if (mem.length > EXPR_MEMORY_LIMIT) mem.splice(0, mem.length - EXPR_MEMORY_LIMIT);
 }
 
-function findExpression(lineIndex, resultText) {
+function remapMemoryLines(box, mapLine) {
+  const mem = memoryOf();
+  if (!mem) return;
+  mem.forEach(m => {
+    if (m.box === box) m.line = mapLine(m.line);
+  });
+}
+
+function findExpression(ta, lineIndex, resultText) {
   const mem = memoryOf();
   if (!mem || !mem.length) return null;
 
   const key = String(resultText).trim();
   if (!key) return null;
 
+  const box = ta?.id || "";
   for (let i = mem.length - 1; i >= 0; i--) {
-    if (mem[i].line === lineIndex && mem[i].result === key) return mem[i].expr;
+    const sameBox = !mem[i].box || mem[i].box === box;   // old entries have no box
+    if (sameBox && mem[i].line === lineIndex && mem[i].result === key) return mem[i].expr;
   }
 
   let candidate = null;
@@ -1180,9 +1293,38 @@ function lineInfoAt(value, pos) {
   return { start, end, lineIndex, text: value.slice(start, end) };
 }
 
+/*
+ * Programmatic text edits.
+ * While the user is typing in a box, edits go through
+ * execCommand("insertText") so they land on the browser's undo stack
+ * (Ctrl+Z keeps working). Otherwise the value is set directly.
+ * `programmaticEdit` stops our own "input" listener from re-running the
+ * whole refresh pipeline for an edit the caller already handles.
+ */
+let programmaticEdit = false;
+
+function replaceRange(ta, start, end, text) {
+  if (document.activeElement === ta) {
+    programmaticEdit = true;
+    try {
+      ta.setSelectionRange(start, end);
+      if (document.execCommand("insertText", false, text) &&
+          ta.value.slice(start, start + text.length) === text) return;
+    } catch (_) { /* fall through to the plain path */ }
+    finally { programmaticEdit = false; }
+  }
+  ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+  ta.selectionStart = ta.selectionEnd = start + text.length;
+}
+
+function setTextValue(ta, newValue) {
+  if (ta.value === newValue) return;
+  if (document.activeElement === ta) replaceRange(ta, 0, ta.value.length, newValue);
+  else ta.value = newValue;
+}
+
 function replaceLine(ta, start, end, newText) {
-  const value = ta.value;
-  ta.value = value.slice(0, start) + newText + value.slice(end);
+  replaceRange(ta, start, end, newText);
   const caret = start + newText.length;
   ta.selectionStart = ta.selectionEnd = caret;
 }
@@ -1190,18 +1332,11 @@ function replaceLine(ta, start, end, newText) {
 function findRestorableLine(ta) {
   if (!ta) return null;
 
-  const value = ta.value;
-  const pos   = ta.selectionStart;
-  const start = value.lastIndexOf("\n", pos - 1) + 1;
-  let end     = value.indexOf("\n", pos);
-  if (end === -1) end = value.length;
-
-  const lineIndex = value.slice(0, start).split("\n").length - 1;
-  const raw       = value.slice(start, end);
-  const trimmed   = raw.trim();
+  const { start, end, lineIndex, text } = lineInfoAt(ta.value, ta.selectionStart);
+  const trimmed = text.trim();
   if (!trimmed) return null;
 
-  const expr = findExpression(lineIndex, trimmed);
+  const expr = findExpression(ta, lineIndex, trimmed);
   if (!expr || expr === trimmed) return null;
 
   return { start, end, expr, result: trimmed };
@@ -1225,7 +1360,7 @@ function revertExpressionLine(ta) {
   if (!isFinite(result)) return false;
 
   const replacement = formatEvaluated(result);
-  rememberExpression(lineIndex, line, replacement);
+  rememberExpression(ta, lineIndex, line, replacement);
   replaceLine(ta, start, end, replacement);
   return true;
 }
@@ -1243,13 +1378,13 @@ function evaluateAllExpressions(ta) {
     if (!isFinite(result)) return line;
 
     const replacement = formatEvaluated(result);
-    rememberExpression(i, t, replacement);
+    rememberExpression(ta, i, t, replacement);
     changed = true;
     return replacement;
   });
 
   if (!changed) return false;
-  ta.value = out.join("\n");
+  setTextValue(ta, out.join("\n"));
   return true;
 }
 
@@ -1261,7 +1396,8 @@ function attachExpressionMemory(ta) {
   });
 
   ta.addEventListener("blur", () => {
-    if (!evaluateAllExpressions(ta)) return;
+    const evaluated = evaluateAllExpressions(ta);
+    if (!evaluated) return;
     checkCrossTotal();
     if (ta.id === "billAmounts") {
       updateTextBillCounter();
@@ -1284,35 +1420,150 @@ function attachExpressionMemory(ta) {
    that travelled with it now sits at a new index.
    ═══════════════════════════════════════════════════════════════ */
 
-const GUTTER_LINE_HEIGHT = 20;   // must match CSS line-height
-const GUTTER_PAD_TOP     = 7;    // must match textarea padding-top
-
 function refreshGutters() {
   const billTa      = document.getElementById("billAmounts");
   const crossTa     = document.getElementById("crossCheckBox");
   const billGutter  = document.getElementById("billGutter");
   const crossGutter = document.getElementById("crossGutter");
 
+  const deleted = deletedIndexSet();
+
   if (billTa && billGutter) {
-    renderGutter(billGutter, computeBlockMarks(billTa.value), billTa.scrollTop);
+    renderGutter(billGutter, flagDeleted(computeBlockMarks(billTa.value), deleted),
+                 billTa, document.getElementById("billDeletedLayer"));
   }
   if (crossTa && crossGutter) {
-    renderGutter(crossGutter, computeLineMarks(crossTa.value), crossTa.scrollTop);
+    renderGutter(crossGutter, flagDeleted(computeLineMarks(crossTa.value), deleted),
+                 crossTa, document.getElementById("crossDeletedLayer"));
   }
 }
 
-function renderGutter(gutterEl, marks, scrollTop) {
+/* ═══════════════════════════════════════════════════════════════
+   DELETED (GREYED-OUT) BILLS
+   ───────────────────────────────────────────────────────────────
+   Deleting a Bill Details row no longer removes it. The row stays in
+   place, greyed out, with a ↺ restore button. Its amount block and
+   crosscheck line also stay in place and are greyed out (with the
+   same S.No) in Bill Amount Entry and Crosscheck.
+
+   Because nothing moves, row i ↔ block i ↔ line i stays aligned and
+   restoring is instant and exact. A deleted bill is left out of the
+   live totals, counters, crosscheck comparison, Process, the expense
+   subtotals and the receipt line.
+
+   The "deleted" flag lives on the row (class .row-deleted) and is
+   saved with the tab's bills ({ ..., deleted: true }).
+   ═══════════════════════════════════════════════════════════════ */
+
+function isRowDeleted(row) {
+  return !!row && row.classList.contains("row-deleted");
+}
+
+/** Positions (0-based) of the deleted rows in Bill Details. */
+function deletedIndexSet() {
+  const set = new Set();
+  document.querySelectorAll(".bill-row").forEach((row, i) => {
+    if (isRowDeleted(row)) set.add(i);
+  });
+  return set;
+}
+
+function liveRowCount() {
+  let n = 0;
+  document.querySelectorAll(".bill-row").forEach(row => { if (!isRowDeleted(row)) n++; });
+  return n;
+}
+
+/** Grey a row out (on = true) or bring it back (on = false). */
+function setRowDeleted(row, on) {
+  if (!row) return;
+  row.classList.toggle("row-deleted", !!on);
+  row.setAttribute("aria-disabled", on ? "true" : "false");
+  row.querySelectorAll(".invoice-input, .expense-input, .date-input").forEach(inp => {
+    inp.readOnly = !!on;
+  });
+}
+
+function flagDeleted(marks, deletedSet) {
+  marks.forEach(m => { m.deleted = deletedSet.has(m.num - 1); });
+  return marks;
+}
+
+/*
+ * A long line that wraps inside the textarea takes more than one visual
+ * row, so "line × line-height" drifts. An invisible mirror element with
+ * the textarea's exact width, font and padding is laid out line by line,
+ * and the real pixel top of every logical line is read from it.
+ */
+const gutterMirrors = new WeakMap();
+
+function measureLineTops(ta) {
+  let mirror = gutterMirrors.get(ta);
+  if (!mirror) {
+    mirror = document.createElement("div");
+    mirror.setAttribute("aria-hidden", "true");
+    Object.assign(mirror.style, {
+      position: "absolute", top: "0", left: "-9999px",
+      visibility: "hidden", pointerEvents: "none",
+      whiteSpace: "pre-wrap", overflowWrap: "break-word",
+      boxSizing: "border-box", border: "0", margin: "0"
+    });
+    document.body.appendChild(mirror);
+    gutterMirrors.set(ta, mirror);
+  }
+
+  const cs = getComputedStyle(ta);
+  Object.assign(mirror.style, {
+    width: ta.clientWidth + "px",            // inner width, excludes scrollbar
+    fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight,
+    letterSpacing: cs.letterSpacing, lineHeight: cs.lineHeight, tabSize: cs.tabSize,
+    paddingTop: cs.paddingTop, paddingRight: cs.paddingRight,
+    paddingBottom: cs.paddingBottom, paddingLeft: cs.paddingLeft
+  });
+
+  const lineEls = ta.value.split("\n").map(line => {
+    const d = document.createElement("div");
+    d.textContent = line || "​";       // empty line still takes one row
+    return d;
+  });
+  mirror.replaceChildren(...lineEls);
+  // pixel box of each logical line, relative to the mirror (incl. padding)
+  return lineEls.map(d => ({ top: d.offsetTop, bottom: d.offsetTop + d.offsetHeight }));
+}
+
+function renderGutter(gutterEl, marks, ta, deletedLayer) {
   const inner = gutterEl.querySelector(".gutter-inner");
   if (!inner) return;
+  const bandInner = deletedLayer?.querySelector(".deleted-inner") || null;
+
+  const rects = marks.length ? measureLineTops(ta) : [];
+  const topOf = i => rects[i]?.top ?? 0;
+
   inner.replaceChildren();
+  bandInner?.replaceChildren();
+
   marks.forEach(m => {
     const span = document.createElement("span");
-    span.className = "line-mark" + (m.empty ? " empty" : "");
+    span.className = "line-mark" + (m.empty ? " empty" : "") + (m.deleted ? " deleted" : "");
     span.textContent = m.num;
-    span.style.top = (GUTTER_PAD_TOP + m.line * GUTTER_LINE_HEIGHT) + "px";
+    span.style.top = topOf(m.line) + "px";
     inner.appendChild(span);
+
+    // A translucent grey veil over the deleted bill's lines makes its
+    // text look greyed out (a textarea can't colour single lines).
+    if (m.deleted && bandInner) {
+      const top    = topOf(m.line);
+      const bottom = rects[m.lastLine ?? m.line]?.bottom ?? top + 20;
+      bandInner.appendChild(el("div", {
+        class: "deleted-band",
+        style: { top: top + "px", height: Math.max(bottom - top, 20) + "px" }
+      }, [el("span", { class: "deleted-tag", text: "Deleted" })]));
+    }
   });
-  inner.style.transform = `translateY(${-(scrollTop || 0)}px)`;
+
+  const shift = `translateY(${-(ta.scrollTop || 0)}px)`;
+  inner.style.transform = shift;
+  if (bandInner) bandInner.style.transform = shift;
 }
 
 /**
@@ -1322,12 +1573,23 @@ function renderGutter(gutterEl, marks, scrollTop) {
  */
 function computeBlockMarks(raw) {
   if (!raw.trim()) return [];
-  const blocks = raw.split(/\n[ \t]*\n/);
+  const blocks = raw.split(BLOCK_SEP_RE);
   const marks = [];
   let lineIdx = 0;
   blocks.forEach((block, bi) => {
-    marks.push({ line: lineIdx, num: bi + 1, empty: block.trim() === "" });
-    lineIdx += block.split("\n").length;
+    // Extra blank lines between bills end up at the start of the next
+    // block — put the number on the block's first line with a value.
+    const blockLines = block.split("\n");
+    const firstFilled = blockLines.findIndex(l => l.trim() !== "");
+    let lastFilled = blockLines.length - 1;
+    while (lastFilled > 0 && blockLines[lastFilled].trim() === "") lastFilled--;
+    marks.push({
+      line: lineIdx + Math.max(0, firstFilled),
+      lastLine: lineIdx + Math.max(0, lastFilled),
+      num: bi + 1,
+      empty: firstFilled === -1
+    });
+    lineIdx += blockLines.length;
     if (bi < blocks.length - 1) lineIdx += 1; // the blank separator line
   });
   return marks;
@@ -1355,8 +1617,18 @@ function syncGutterScrolls() {
   const crossTa = document.getElementById("crossCheckBox");
   const billInner  = document.getElementById("billGutter")?.querySelector(".gutter-inner");
   const crossInner = document.getElementById("crossGutter")?.querySelector(".gutter-inner");
-  if (billTa && billInner)   billInner.style.transform  = `translateY(${-billTa.scrollTop}px)`;
-  if (crossTa && crossInner) crossInner.style.transform = `translateY(${-crossTa.scrollTop}px)`;
+  const billBands  = document.querySelector("#billDeletedLayer .deleted-inner");
+  const crossBands = document.querySelector("#crossDeletedLayer .deleted-inner");
+  if (billTa) {
+    const s = `translateY(${-billTa.scrollTop}px)`;
+    if (billInner) billInner.style.transform = s;
+    if (billBands) billBands.style.transform = s;
+  }
+  if (crossTa) {
+    const s = `translateY(${-crossTa.scrollTop}px)`;
+    if (crossInner) crossInner.style.transform = s;
+    if (crossBands) crossBands.style.transform = s;
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1397,11 +1669,15 @@ function renumberTabs() {
 
 function captureWorkspace() {
   const rows = document.querySelectorAll(".bill-row");
-  const bills = Array.from(rows).map(row => ({
-    invoice: row.querySelector(".invoice-input")?.value || "",
-    expense: row.querySelector(".expense-input")?.value || "",
-    date:    row.querySelector(".date-input")?.value    || ""
-  }));
+  const bills = Array.from(rows).map(row => {
+    const b = {
+      invoice: row.querySelector(".invoice-input")?.value || "",
+      expense: row.querySelector(".expense-input")?.value || "",
+      date:    row.querySelector(".date-input")?.value    || ""
+    };
+    if (isRowDeleted(row)) b.deleted = true;
+    return b;
+  });
 
   return {
     mode: state.mode,
@@ -1438,7 +1714,8 @@ function applyWorkspace(ws) {
     typeof b?.invoice === "string" ? b.invoice : "",
     typeof b?.expense === "string" ? b.expense : "",
     typeof b?.date    === "string" ? b.date    : "",
-    true
+    true,
+    b?.deleted === true
   ));
   updateSNos();
   grid.scrollTop = 0;
@@ -1475,11 +1752,15 @@ function normalizeTab(raw) {
   const t = (raw && typeof raw === "object") ? raw : {};
 
   const bills = Array.isArray(t.bills) && t.bills.length
-    ? t.bills.slice(0, MAX_ROWS).map(b => ({
-        invoice: typeof b?.invoice === "string" ? b.invoice : "",
-        expense: typeof b?.expense === "string" ? b.expense : "",
-        date:    typeof b?.date    === "string" ? b.date    : ""
-      }))
+    ? t.bills.slice(0, MAX_ROWS).map(b => {
+        const out = {
+          invoice: typeof b?.invoice === "string" ? b.invoice : "",
+          expense: typeof b?.expense === "string" ? b.expense : "",
+          date:    typeof b?.date    === "string" ? b.date    : ""
+        };
+        if (b?.deleted === true) out.deleted = true;
+        return out;
+      })
     : [{ invoice: "", expense: "", date: "" }];
 
   let processed = null;
@@ -1504,7 +1785,8 @@ function normalizeTab(raw) {
         .map(e => ({
           expr:   e.expr.slice(0, MAX_EXPR_LEN),
           result: String(e.result).slice(0, 40),
-          line:   Number.isInteger(e.line) && e.line >= 0 ? e.line : 0
+          line:   Number.isInteger(e.line) && e.line >= 0 ? e.line : 0,
+          box:    typeof e.box === "string" ? e.box.slice(0, 40) : ""
         }))
         .slice(-EXPR_MEMORY_LIMIT)
     : [];
@@ -1673,7 +1955,7 @@ function cycleTab(dir) {
 
 function saveToStorage() {
   clearTimeout(debounceTimer);
-  debounceTimer = setTimeout(persistTabs, 300);
+  debounceTimer = setTimeout(() => { debounceTimer = null; persistTabs(); }, 300);
 }
 
 function persistTabs() {
@@ -1762,6 +2044,64 @@ function restoreFromStorage() {
   }
 }
 
+/**
+ * Replace the in-memory tabs with a saved payload and show it.
+ * preferredActiveId keeps this window on its own tab when possible.
+ * Returns false when the payload holds no usable tabs.
+ */
+function loadTabsPayload(payload, preferredActiveId) {
+  if (!payload || !Array.isArray(payload.tabs) || !payload.tabs.length) return false;
+
+  tabsState.tabs = payload.tabs.map(normalizeTab);
+
+  const seen = new Set();
+  tabsState.tabs.forEach(t => {
+    while (seen.has(t.id)) t.id = "tab_" + (tabIdCounter++);
+    seen.add(t.id);
+
+    const m = /^tab_(\d+)$/.exec(t.id);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (Number.isFinite(n) && n >= tabIdCounter) tabIdCounter = n + 1;
+    }
+  });
+
+  const has = id => tabsState.tabs.some(t => t.id === id);
+  tabsState.activeId = has(preferredActiveId) ? preferredActiveId
+                     : has(payload.activeId)  ? payload.activeId
+                     : tabsState.tabs[0].id;
+
+  renumberTabs();
+  renderTabs();
+  applyWorkspace(getActiveTab());
+  scrollActiveTabIntoView();
+  return true;
+}
+
+/*
+ * The tool open in two browser windows/tabs used to overwrite each
+ * other (last save wins). When another window saves, adopt its data so
+ * this window's next save starts from the latest state. If this window
+ * still has an unsaved edit pending, keep it and warn instead.
+ */
+let otherWindowWarned = false;
+
+function handleStorageFromOtherWindow(e) {
+  if (e.key !== LS_KEYS.tabs || e.newValue == null) return;
+
+  if (debounceTimer !== null) {
+    if (!otherWindowWarned) {
+      otherWindowWarned = true;
+      showToast("This tool is also open in another window — edits there may be overwritten.", "warn");
+    }
+    return;
+  }
+
+  let payload = null;
+  try { payload = JSON.parse(e.newValue); } catch (_) { return; }
+  loadTabsPayload(payload, tabsState.activeId);
+}
+
 function bootTabs() {
   let payload = null;
   try {
@@ -1771,31 +2111,7 @@ function bootTabs() {
     console.warn("Saved tabs could not be read:", err);
   }
 
-  if (payload && Array.isArray(payload.tabs) && payload.tabs.length) {
-    tabsState.tabs = payload.tabs.map(normalizeTab);
-
-    const seen = new Set();
-    tabsState.tabs.forEach(t => {
-      while (seen.has(t.id)) t.id = "tab_" + (tabIdCounter++);
-      seen.add(t.id);
-
-      const m = /^tab_(\d+)$/.exec(t.id);
-      if (m) {
-        const n = parseInt(m[1], 10);
-        if (Number.isFinite(n) && n >= tabIdCounter) tabIdCounter = n + 1;
-      }
-    });
-
-    tabsState.activeId = tabsState.tabs.some(t => t.id === payload.activeId)
-      ? payload.activeId
-      : tabsState.tabs[0].id;
-
-    renumberTabs();
-    renderTabs();
-    applyWorkspace(getActiveTab());
-    scrollActiveTabIntoView();
-    return;
-  }
+  if (loadTabsPayload(payload, null)) return;
 
   restoreFromStorage();
 
@@ -1824,7 +2140,7 @@ function toggleModal(id, show) {
    BILL ENTRY GRID
    ═══════════════════════════════════════════════════════════════ */
 
-function createBillRow(invoice = "", expense = "", date = "", silent = false) {
+function createBillRow(invoice = "", expense = "", date = "", silent = false, deleted = false) {
   const grid = document.getElementById("billEntryGrid");
   if (grid.querySelectorAll(".bill-row").length >= MAX_ROWS) {
     if (!silent) showToast(`Row limit reached (${MAX_ROWS}).`, "warn");
@@ -1848,12 +2164,14 @@ function createBillRow(invoice = "", expense = "", date = "", silent = false) {
   const upBtn     = el("button", { type: "button", class: "row-btn move-btn",   title: "Move this bill up (Alt+↑)",   "aria-label": "Move row up",      text: "▲" });
   const downBtn   = el("button", { type: "button", class: "row-btn move-btn",   title: "Move this bill down (Alt+↓)", "aria-label": "Move row down",    text: "▼" });
   const insertBtn = el("button", { type: "button", class: "row-btn insert-btn", title: "Insert a bill below",         "aria-label": "Insert row below", text: "+" });
-  const delBtn    = el("button", { type: "button", class: "row-btn delete-btn", title: "Delete row (figures are kept)", "aria-label": "Delete row",     text: "✕" });
+  const delBtn    = el("button", { type: "button", class: "row-btn delete-btn", title: "Delete — greys the bill out (it can be restored)", "aria-label": "Delete row", text: "✕" });
+  const restoreBtn = el("button", { type: "button", class: "row-btn restore-btn", title: "Restore this deleted bill", "aria-label": "Restore row", text: "↺ Restore" });
 
-  const actions = el("div", { class: "row-actions" }, [upBtn, downBtn, insertBtn, delBtn]);
+  const actions = el("div", { class: "row-actions" }, [upBtn, downBtn, insertBtn, delBtn, restoreBtn]);
 
   const row = el("div", { class: "bill-row", role: "row" },
     [snoInput, invoiceInput, expenseInput, dateInput, amountInput, actions]);
+  if (deleted) setRowDeleted(row, true);
 
   upBtn.addEventListener("click", () => {
     if (moveRow(row, -1)) row.querySelector(".invoice-input")?.focus();
@@ -1863,6 +2181,7 @@ function createBillRow(invoice = "", expense = "", date = "", silent = false) {
   });
   insertBtn.addEventListener("click", () => insertRowBelow(row));
   delBtn.addEventListener("click", () => deleteRow(delBtn));
+  restoreBtn.addEventListener("click", () => restoreRow(row));
 
   grid.appendChild(row);
   attachInputListeners(row);
@@ -1882,8 +2201,8 @@ function createBillRow(invoice = "", expense = "", date = "", silent = false) {
 
      • move a row     → the matching block / line travels with it
      • insert a row   → an empty block / line is opened for it
-     • delete a row   → the block / line is NOT destroyed; it is
-                        parked at the end so no calculation is lost
+     • delete a row   → nothing moves; the row, block and line are
+                        greyed out in place and can be restored
    ═══════════════════════════════════════════════════════════════ */
 
 const BLOCK_SEP_RE = /\n[ \t]*\n/;
@@ -1904,24 +2223,67 @@ function swapEntryPositions(a, b) {
   swapTextLineAt(document.getElementById("crossCheckBox"), a, b);
 }
 
+/**
+ * Re-arrange the segments (blocks or lines) of a textarea and move the
+ * remembered-expression line numbers along with the text.
+ *
+ *   segments – current pieces of ta.value (from splitBlocks/splitLines)
+ *   sep      – "\n\n" for blocks, "\n" for lines
+ *   mutate   – receives [{ text, old }] and re-orders / inserts in place
+ *              (new pieces use old: null)
+ */
+function rewriteSegments(ta, segments, sep, mutate) {
+  const sepLines  = sep.split("\n").length - 2;          // "\n\n" → 1, "\n" → 0
+  const lineCount = t => t.split("\n").length;
+  const startsOf  = list => {
+    const starts = [];
+    let at = 0;
+    list.forEach(t => { starts.push(at); at += lineCount(t) + sepLines; });
+    return starts;
+  };
+
+  const items = segments.map((text, i) => ({ text, old: i }));
+  const oldStarts = startsOf(segments);
+  mutate(items);
+  const newStarts = startsOf(items.map(it => it.text));
+
+  const newPos = new Map();
+  items.forEach((it, k) => { if (it.old !== null) newPos.set(it.old, k); });
+
+  remapMemoryLines(ta.id, line => {
+    for (let i = 0; i < segments.length; i++) {
+      const s = oldStarts[i];
+      if (line >= s && line < s + lineCount(segments[i])) {
+        const k = newPos.get(i);
+        return k === undefined ? line : newStarts[k] + (line - s);
+      }
+    }
+    return line;
+  });
+
+  setTextValue(ta, items.map(it => it.text).join(sep));
+}
+
 function swapTextBlockAt(ta, a, b) {
   if (!ta) return;
   const blocks = splitBlocks(ta.value);
   if (!blocks.length) return;
-  const max = Math.max(a, b);
-  while (blocks.length <= max) blocks.push("");
-  const tmp = blocks[a]; blocks[a] = blocks[b]; blocks[b] = tmp;
-  ta.value = blocks.join("\n\n");
+  rewriteSegments(ta, blocks, "\n\n", items => {
+    const max = Math.max(a, b);
+    while (items.length <= max) items.push({ text: "", old: null });
+    [items[a], items[b]] = [items[b], items[a]];
+  });
 }
 
 function swapTextLineAt(ta, a, b) {
   if (!ta) return;
   const lines = splitLines(ta.value);
   if (!lines.length) return;
-  const max = Math.max(a, b);
-  while (lines.length <= max) lines.push("");
-  const tmp = lines[a]; lines[a] = lines[b]; lines[b] = tmp;
-  ta.value = lines.join("\n");
+  rewriteSegments(ta, lines, "\n", items => {
+    const max = Math.max(a, b);
+    while (items.length <= max) items.push({ text: "", old: null });
+    [items[a], items[b]] = [items[b], items[a]];
+  });
 }
 
 function openEntrySlotAt(index) {
@@ -1933,44 +2295,20 @@ function openTextBlockAt(ta, index) {
   if (!ta) return;
   const blocks = splitBlocks(ta.value);
   if (!blocks.length) return;
-  while (blocks.length < index) blocks.push("");
-  blocks.splice(index, 0, "");
-  ta.value = blocks.join("\n\n");
+  rewriteSegments(ta, blocks, "\n\n", items => {
+    while (items.length < index) items.push({ text: "", old: null });
+    items.splice(index, 0, { text: "", old: null });
+  });
 }
 
 function openTextLineAt(ta, index) {
   if (!ta) return;
   const lines = splitLines(ta.value);
   if (!lines.length) return;
-  while (lines.length < index) lines.push("");
-  lines.splice(index, 0, "");
-  ta.value = lines.join("\n");
-}
-
-function parkEntryAtEnd(index) {
-  const a = parkTextBlockAt(document.getElementById("billAmounts"),  index);
-  const b = parkTextLineAt(document.getElementById("crossCheckBox"), index);
-  return a || b;
-}
-
-function parkTextBlockAt(ta, index) {
-  if (!ta) return false;
-  const blocks = splitBlocks(ta.value);
-  if (index >= blocks.length) return false;
-  const [moved] = blocks.splice(index, 1);
-  blocks.push(moved);
-  ta.value = blocks.join("\n\n");
-  return moved.trim().length > 0;
-}
-
-function parkTextLineAt(ta, index) {
-  if (!ta) return false;
-  const lines = splitLines(ta.value);
-  if (index >= lines.length) return false;
-  const [moved] = lines.splice(index, 1);
-  lines.push(moved);
-  ta.value = lines.join("\n");
-  return moved.trim().length > 0;
+  rewriteSegments(ta, lines, "\n", items => {
+    while (items.length < index) items.push({ text: "", old: null });
+    items.splice(index, 0, { text: "", old: null });
+  });
 }
 
 function refreshAfterRowChange() {
@@ -2014,33 +2352,42 @@ function insertRowBelow(refRow) {
   newRow.querySelector(".invoice-input")?.focus();
 }
 
+/**
+ * Soft delete: the row stays where it is, greyed out, and so do its
+ * amount block and crosscheck line. Totals, Process and the receipt
+ * skip it until ↺ Restore is pressed.
+ */
 function deleteRow(btn) {
   const row = btn.closest(".bill-row");
-  if (!row) return;
-  const rows = Array.from(document.querySelectorAll(".bill-row"));
-  if (rows.length <= 1) return;
-  const idx = rows.indexOf(row);
+  if (!row || isRowDeleted(row)) return;
 
-  const parked = parkEntryAtEnd(idx);
-
-  row.remove();
+  setRowDeleted(row, true);
   refreshAfterRowChange();
 
-  const remaining = document.querySelectorAll(".bill-row");
-  const target = remaining[Math.min(idx, remaining.length - 1)];
-  target?.querySelector(".invoice-input")?.focus();
+  row.querySelector(".restore-btn")?.focus();
+  const sno = row.querySelector(".sno-input")?.value || "";
+  showToast(`Bill ${sno} greyed out as deleted — press ↺ Restore to bring it back.`, "warn");
+}
 
-  if (parked) {
-    showToast("Row deleted — its amount entry was moved to the end and kept.", "warn");
-  }
+function restoreRow(row) {
+  if (!row || !isRowDeleted(row)) return;
+
+  setRowDeleted(row, false);
+  refreshAfterRowChange();
+
+  row.querySelector(".invoice-input")?.focus();
+  const sno = row.querySelector(".sno-input")?.value || "";
+  showToast(`Bill ${sno} restored.`, "success");
 }
 
 function updateSNos() {
+  // S.No stays positional for every row (deleted ones keep theirs), so
+  // it matches the numbers shown next to Bill Amount Entry / Crosscheck.
   document.querySelectorAll(".bill-row").forEach((row, i) => {
     const sno = row.querySelector(".sno-input");
     if (sno) sno.value = i + 1;
   });
-  document.getElementById("headerCounter").innerText = document.querySelectorAll(".bill-row").length;
+  document.getElementById("headerCounter").textContent = liveRowCount();
 }
 
 function handleGridInputKeydown(e) {
@@ -2062,6 +2409,10 @@ function handleGridInputKeydown(e) {
   }
 
   if (e.key !== "Enter" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+
+  // Let Ctrl/Cmd+Enter reach the global "Process" shortcut, and let an
+  // IME confirm its word with Enter.
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey || e.isComposing)) return;
 
   if (e.key === "Enter") {
     e.preventDefault();
@@ -2094,7 +2445,8 @@ function attachInputListeners(row) {
 }
 
 function autoIncrementInvoices() {
-  const rows = document.querySelectorAll(".bill-row");
+  // Deleted (greyed-out) rows keep their number and are skipped.
+  const rows = Array.from(document.querySelectorAll(".bill-row")).filter(r => !isRowDeleted(r));
   if (!rows.length) return;
   const baseInv = rows[0].querySelector(".invoice-input").value.trim();
   if (!baseInv) { showToast("Enter a base Invoice Number in row 1 first.", "warn"); return; }
@@ -2122,12 +2474,6 @@ function syncPickerToDate(targetDate) {
   const picker = document.getElementById("seriesDate");
   picker.value = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
 }
-function parseDMY(str) {
-  const p = String(str).split("-");
-  if (p.length !== 3) return null;
-  const d = new Date(+p[2], +p[1] - 1, +p[0]);
-  return isNaN(d) ? null : d;
-}
 function parseInputDate(val) {
   const p = String(val).split("-");
   if (p.length !== 3) return new Date();
@@ -2136,6 +2482,7 @@ function parseInputDate(val) {
 function appendDateToRow(dateText) {
   const rows = document.querySelectorAll(".bill-row");
   for (const row of rows) {
+    if (isRowDeleted(row)) continue;
     const di = row.querySelector(".date-input");
     if (!di.value.trim()) { di.value = dateText; saveToStorage(); return; }
   }
@@ -2144,9 +2491,15 @@ function appendDateToRow(dateText) {
 }
 function getLastEnteredDate() {
   const rows = Array.from(document.querySelectorAll(".bill-row")).reverse();
+  // Same strict parser the receipt line uses: accepts - / . separators,
+  // 2- or 4-digit years and "05/06-09-2026" lists; rejects 31-02.
+  // An unreadable cell is skipped instead of ending the search.
   for (const row of rows) {
-    const v = row.querySelector(".date-input").value.trim();
-    if (v && v !== "-") return parseDMY(v);
+    if (isRowDeleted(row)) continue;
+    const dates = parseDateCell(row.querySelector(".date-input").value);
+    if (dates.length) {
+      return new Date(Math.max(...dates.map(d => d.getTime())));
+    }
   }
   return null;
 }
@@ -2182,14 +2535,14 @@ function adjustDatePickerDate(days) {
    ═══════════════════════════════════════════════════════════════ */
 
 function parseAmountBlocks(raw) {
-  const blocks = String(raw).split(/\n[ \t]*\n/);
+  const blocks = String(raw).split(BLOCK_SEP_RE);
   const result = [];
   for (let i = 0; i < blocks.length && i < MAX_BLOCKS; i++) {
     const amounts = [];
     let total = 0;
     blocks[i].split("\n").forEach(line => {
       const n = evalAmountLine(line);
-      if (!isNaN(n) && isFinite(n)) { amounts.push(n); total += n; }
+      if (!isNaN(n) && isFinite(n)) { amounts.push(n); total = addMoney(total, n); }
     });
     result.push({ amounts, total });
   }
@@ -2216,21 +2569,50 @@ function parseCrossCheckBlocks(raw) {
   });
 }
 
+let blockLimitWarned = false;
+
 function updateTextBillCounter() {
   const raw = document.getElementById("billAmounts").value.trim();
-  if (!raw) { document.getElementById("textBillCounter").textContent = "0"; return; }
-  document.getElementById("textBillCounter").textContent = parseAmountBlocks(raw).length;
+  if (!raw) {
+    document.getElementById("textBillCounter").textContent = "0";
+    blockLimitWarned = false;
+    return;
+  }
+  // Deleted (greyed-out) bills are not counted.
+  const deleted = deletedIndexSet();
+  const blockCount = parseAmountBlocks(raw).length;
+  let live = 0;
+  for (let i = 0; i < blockCount; i++) if (!deleted.has(i)) live++;
+  document.getElementById("textBillCounter").textContent = live;
+
+  // Bills past MAX_BLOCKS are not counted in any total — say so once.
+  const over = raw.split(BLOCK_SEP_RE).length > MAX_BLOCKS;
+  if (over && !blockLimitWarned) {
+    showToast(`Only the first ${MAX_BLOCKS} bills are counted — the rest are ignored in totals.`, "warn");
+  }
+  blockLimitWarned = over;
 }
 
 function updateBillAmountSums(autoCreate = true) {
   const raw = document.getElementById("billAmounts").value.trim();
   const blocks = raw ? parseAmountBlocks(raw) : [];
   let rows = document.querySelectorAll(".bill-row");
-  if (autoCreate) {
-    let guard = 0;
-    while (rows.length < blocks.length && rows.length < MAX_ROWS && guard++ < MAX_ROWS + 5) {
-      createBillRow();
+  const needed = blocks.length;
+
+  if (autoCreate && rows.length < needed) {
+    // Create all missing rows silently, then renumber / scroll ONCE.
+    // (Creating them one by one re-parsed every bill per row — O(n²).)
+    const missing = Math.min(needed, MAX_ROWS) - rows.length;
+    let lastNew = null;
+    for (let k = 0; k < missing; k++) {
+      const r = createBillRow("", "", "", true);
+      if (!r) break;
+      lastNew = r;
+    }
+    if (lastNew) {
+      updateSNos();
       rows = document.querySelectorAll(".bill-row");
+      lastNew.scrollIntoView({ block: "end", behavior: "smooth" });
     }
   }
   rows.forEach((row, i) => {
@@ -2252,7 +2634,9 @@ function enableCalculation(id) {
       return;
     }
 
-    if (e.key !== "Enter") return;
+    // Ctrl/Cmd+Enter belongs to the global "Process" shortcut; an IME
+    // composition uses Enter to confirm a word — neither is a new line.
+    if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.isComposing) return;
     e.preventDefault();
 
     const pos = ta.selectionStart;
@@ -2264,14 +2648,14 @@ function enableCalculation(id) {
     if (line) {
       const result = safeCalc(line);
       if (!isNaN(result)) {
-        replacement = result % 1 === 0 ? String(result) : String(Number(result.toFixed(2)));
+        replacement = formatEvaluated(result);
         if (!PURE_NUMBER_RE.test(line)) {
-          rememberExpression(lineIndex, line, replacement);
+          rememberExpression(ta, lineIndex, line, replacement);
         }
       }
     }
 
-    ta.value = val.substring(0, start) + replacement + "\n" + val.substring(end);
+    replaceRange(ta, start, end, replacement + "\n");
     ta.selectionStart = ta.selectionEnd = start + replacement.length + 1;
 
     hideSummary();
@@ -2308,8 +2692,15 @@ function checkCrossTotal() {
   const amountBlocks = rawAmounts ? parseAmountBlocks(rawAmounts) : [];
   const crossLines   = rawCross ? parseCrossCheckBlocks(rawCross) : [];
 
-  const billTotal  = amountBlocks.reduce((acc, b) => acc + b.total, 0);
-  const crossTotal = crossLines.reduce((acc, v) => acc + v, 0);
+  // Deleted (greyed-out) bills are NOT live: leave their block and
+  // crosscheck line out of the live totals and the comparison.
+  const deleted = deletedIndexSet();
+  const isDeleted = i => deleted.has(i);
+  const activeBlocks = amountBlocks.filter((_, i) => !deleted.has(i));
+  const activeCross  = crossLines.filter((_, i) => !deleted.has(i));
+
+  const billTotal  = sumMoney(activeBlocks.map(b => b.total));
+  const crossTotal = sumMoney(activeCross);
 
   const billEl  = document.getElementById("liveBillTotal");
   const crossEl = document.getElementById("liveCrossTotal");
@@ -2322,7 +2713,7 @@ function checkCrossTotal() {
     billBox.classList.remove("match", "mismatch");
     crossBox.classList.remove("match", "mismatch");
 
-    if (amountBlocks.length > 0 && crossLines.length > 0) {
+    if (activeBlocks.length > 0 && activeCross.length > 0) {
       const cls = Math.abs(billTotal - crossTotal) < 0.005 ? "match" : "mismatch";
       billBox.classList.add(cls);
       crossBox.classList.add(cls);
@@ -2332,14 +2723,17 @@ function checkCrossTotal() {
   const rows = document.querySelectorAll(".bill-row");
   rows.forEach(r => r.classList.remove("row-mismatch"));
 
-  if (crossTotal === 0 && crossLines.length === 0) {
+  if (activeCross.length === 0) {
     setCrosscheckStatus([{ text: "Waiting for Crosscheck…" }], "");
     return;
   }
 
-  const invoiceCount = Math.max(rows.length, amountBlocks.length);
+  const slotCount = Math.max(rows.length, amountBlocks.length);
+  let invoiceCount = 0;
   let mismatchCount = 0;
-  for (let i = 0; i < invoiceCount; i++) {
+  for (let i = 0; i < slotCount; i++) {
+    if (isDeleted(i)) continue;
+    invoiceCount++;
     const bAmt = amountBlocks[i] ? amountBlocks[i].total : 0;
     const cAmt = crossLines[i] !== undefined ? crossLines[i] : 0;
     if (Math.abs(bAmt - cAmt) > 0.005) {
@@ -2445,6 +2839,7 @@ function buildReceiptString() {
   const dates    = [];
 
   rows.forEach(row => {
+    if (isRowDeleted(row)) return;              // deleted bills are not on the receipt
     const inv = row.querySelector(".invoice-input")?.value.trim();
     if (inv) invoices.push(inv);
     parseDateCell(row.querySelector(".date-input")?.value).forEach(d => dates.push(d));
@@ -2648,7 +3043,7 @@ function renderHorizontal(billData, title, thead, tbody) {
 
   const gRow = document.createElement("tr");
   gRow.className = "grand-total";
-  const gTD = makeTD("GRAND TOTAL : " + fmtValue(billData.reduce((s, b) => s + b.total, 0)), "");
+  const gTD = makeTD("GRAND TOTAL : " + fmtValue(sumMoney(billData.map(b => b.total))), "");
   gTD.colSpan = billData.length;
   gRow.appendChild(gTD);
   tbody.appendChild(gRow);
@@ -2683,7 +3078,7 @@ function renderVertical(billData, title, thead, tbody) {
 
   const gRow = document.createElement("tr");
   gRow.className = "grand-total";
-  const gTD = makeTD("GRAND TOTAL : " + fmtValue(billData.reduce((s, b) => s + b.total, 0)));
+  const gTD = makeTD("GRAND TOTAL : " + fmtValue(sumMoney(billData.map(b => b.total))));
   gTD.colSpan = totalCols;
   gRow.appendChild(gTD);
   tbody.appendChild(gRow);
@@ -2716,14 +3111,14 @@ function renderResults(billData, title) {
 
   updateTableStyle();
 
-  const grand = billData.reduce((s, b) => s + b.total, 0);
+  const grand = sumMoney(billData.map(b => b.total));
   document.getElementById("billCount").textContent  = billData.length;
   document.getElementById("grandTotal").textContent = fmtValue(grand);
 
   const expenseTotals = {};
   billData.forEach(b => {
     const head = (b.expense || "Unassigned").trim() || "Unassigned";
-    expenseTotals[head] = (expenseTotals[head] || 0) + b.total;
+    expenseTotals[head] = addMoney(expenseTotals[head] || 0, b.total);
   });
 
   const chipsContainer = document.getElementById("expenseChipsContainer");
@@ -2765,13 +3160,27 @@ function processData(silent = false) {
   const refs   = getReferences();
   const blocks = parseAmountBlocks(raw);
 
-  const billData = blocks.map((block, i) => ({
-    billNo:  refs[i]?.invoice || "-",
-    expense: refs[i]?.expense || "Unassigned",
-    date:    refs[i]?.date    ?? "-",
-    amounts: block.amounts,
-    total:   block.total,
-  }));
+  const deleted = deletedIndexSet();
+
+  const billData = blocks
+    .map((block, i) => ({
+      billNo:  refs[i]?.invoice || "-",
+      expense: refs[i]?.expense || "Unassigned",
+      date:    refs[i]?.date    ?? "-",
+      amounts: block.amounts,
+      total:   block.total,
+    }))
+    .filter((_, i) => !deleted.has(i));        // greyed-out bills are left out
+
+  if (!billData.length) {
+    currentProcessed = null;
+    clearPreview();
+    checkCrossTotal();
+    refreshGutters();
+    saveToStorage();
+    if (!silent) showToast("Every bill is deleted — restore one to process.", "warn");
+    return;
+  }
 
   renderResults(billData, title);
 
@@ -2940,8 +3349,23 @@ function exportExcel() {
   }
 }
 
+/*
+ * CSV/formula injection guard: Excel runs a cell that starts with
+ * = + - @ (or tab / CR) as a formula. Text like that (e.g. an expense
+ * head typed as "=HYPERLINK(...)") gets a leading apostrophe so it
+ * opens as plain text. Real numbers ("-1,250.50") and the "-"
+ * placeholder are left untouched.
+ */
+const FORMULA_START_RE = /^[=+\-@\t\r]/;
+const PLAIN_NUMBER_RE  = /^-?[\d,]*\.?\d+$/;
+
+function neutralizeFormula(s) {
+  if (s === "-" || PLAIN_NUMBER_RE.test(s)) return s;
+  return FORMULA_START_RE.test(s) ? "'" + s : s;
+}
+
 function csvEscape(value) {
-  const s = String(value ?? "");
+  const s = neutralizeFormula(String(value ?? ""));
   if (/[",\r\n]/.test(s)) {
     return '"' + s.replace(/"/g, '""') + '"';
   }
@@ -3039,6 +3463,7 @@ function wireEventListeners() {
   ["billAmounts", "crossCheckBox"].forEach(id => {
     const node = document.getElementById(id);
     node.addEventListener("input", () => {
+      if (programmaticEdit) return;   // the caller refreshes everything itself
       hideSummary();
       checkCrossTotal();
       if (id === "billAmounts") {
@@ -3088,6 +3513,7 @@ function wireEventListeners() {
   });
 
   window.addEventListener("resize", refreshGutters);
+  window.addEventListener("storage", handleStorageFromOtherWindow);
 
   window.addEventListener("beforeunload", () => {
     clearTimeout(debounceTimer);
