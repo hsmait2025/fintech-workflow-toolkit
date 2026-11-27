@@ -143,6 +143,16 @@
   .display.swap .line { transition: color .25s ease, font-size .25s ease; }
   .measure { position: absolute; left: -9999px; top: 0; visibility: hidden; white-space: pre; font-size: 100px; }
 
+  /* ---------- Edit caret (zero net width → never affects text fitting) ---------- */
+  .expr-wrap { cursor: text; }
+  .caret {
+    border-left: 2px solid var(--key-op);
+    margin: 0 -1px;
+    animation: caret-blink 1.06s linear infinite;
+  }
+  @keyframes caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+
   /* ---------- Keypad ---------- */
   .keys {
     /* key = smaller of: width-limited size, height-limited size */
@@ -327,7 +337,7 @@
     <button class="icon-btn" id="themeBtn" aria-label="Theme" title="Theme"></button>
   </div>
 
-  <section class="display" id="display" aria-live="polite" title="Swipe left/right to delete · Double-tap to copy">
+  <section class="display" id="display" aria-live="polite" title="Tap equation to place cursor · Swipe left/right to delete · Double-tap to copy">
     <div class="expr-wrap" id="exprWrap"><div class="line expr" id="expr">0</div></div>
     <div class="line result" id="result"></div>
   </section>
@@ -402,6 +412,7 @@
     done: false,       // true right after "="
     error: false,
     lastResult: null,
+    cursor: null,      // null = no caret (append at end); number = caret index into expr
     history: loadHistory()
   };
 
@@ -586,35 +597,89 @@
   /* =========================================================
    *  INPUT ACTIONS
    * ========================================================= */
-  function inputDigit(d) {
+  /* ---------------------------------------------------------
+   *  CARET EDITING
+   *  Every input action below works on "the expression up to the
+   *  caret". editAt() hands them only that prefix, then re-attaches
+   *  the text after the caret. With no caret (cursor === null) it is
+   *  a plain pass-through, so normal typing behaves exactly as before.
+   * --------------------------------------------------------- */
+  const caretPos = () => state.cursor === null ? state.expr.length : Math.min(state.cursor, state.expr.length);
+  const leadingNumber = (s) => (s.match(/^\d*\.?\d*/) || [""])[0];
+
+  function editAt(fn, join = true) {
+    if (state.cursor === null || state.done || state.error) { state.cursor = null; fn(""); return; }
+    const pos = caretPos();
+    let after = state.expr.slice(pos);
+    state.expr = state.expr.slice(0, pos);
+    const eat = fn(after) || 0;          // action may consume chars after the caret (e.g. replace an operator)
+    after = after.slice(eat);
+    const before = state.expr;
+    if (join && after) {
+      // keep the joined expression valid: 5|(3) → 5×(3),  (2)|7 → (2)×7
+      if (/[\d.)%]$/.test(before) && /^[(n]/.test(after)) after = "*" + after;
+      else if (/[)%]$/.test(before) && /^[\d.]/.test(after)) after = "*" + after;
+    }
+    state.expr = before + after;
+    state.cursor = state.expr ? before.length : null;
+  }
+
+  // ± on the number the caret sits in (or next to)
+  function negateAt() {
+    if (state.cursor === null || state.done || state.error) { state.cursor = null; negate(); return; }
+    const pos = caretPos();
+    const before = state.expr.slice(0, pos), after = state.expr.slice(pos);
+    let ext = (after.match(/^[\d.]*%?/) || [""])[0];
+    if (!ext && !/[\d.)%]$/.test(before)) ext = (after.match(/^n[\d.]*%?/) || [""])[0];
+    const head = before + ext, rest = after.slice(ext.length);
+    state.expr = head;
+    negate();
+    if (!head && rest) state.expr = "n";   // don't leave a stray "0" in front of existing text
+    const delta = state.expr.length - head.length;
+    state.expr += rest;
+    state.cursor = Math.max(0, Math.min(state.expr.length, pos + delta));
+  }
+
+  function moveCaret(key) {
+    if (!state.expr) return;
+    const pos = caretPos();
+    state.done = false; state.error = false;
+    if (key === "Home") state.cursor = 0;
+    else if (key === "End") state.cursor = null;
+    else if (key === "ArrowLeft") state.cursor = Math.max(0, pos - 1);
+    else state.cursor = Math.min(state.expr.length, pos + 1);
+  }
+
+  function inputDigit(d, after = "") {
     startFresh();
     const c = lastChar();
     if (c === ")" || c === "%") state.expr += "*";
     const cur = currentNumber();
-    if (cur.replace(".", "").length >= MAX_DIGITS) return;
+    if ((cur + leadingNumber(after)).replace(".", "").length >= MAX_DIGITS) return;
     if (cur === "0") { state.expr = state.expr.slice(0, -1) + d; return; }
     state.expr += d;
   }
 
-  function inputDecimal() {
+  function inputDecimal(after = "") {
     startFresh();
     const c = lastChar();
     if (c === ")" || c === "%") state.expr += "*";
     const cur = currentNumber();
-    if (cur.includes(".")) return;
+    if ((cur + leadingNumber(after)).includes(".")) return;
     state.expr += cur === "" ? "0." : ".";
   }
 
-  function inputOperator(op) {
+  function inputOperator(op, after = "") {
     continueFromResult();
-    if (state.expr === "") state.expr = "0";
+    if (state.expr === "") { if (after) return 0; state.expr = "0"; }
     let c = lastChar();
-    if (c === "(") { if (op === "-") state.expr += "n"; return; }
-    if (c === "n") return;
+    if (c === "(") { if (op === "-") state.expr += "n"; return 0; }
+    if (c === "n") return 0;
     if (c === ".") state.expr = state.expr.slice(0, -1);
     c = lastChar();
     if (isOp(c)) state.expr = state.expr.slice(0, -1);
     state.expr += op;
+    return after && isOp(after[0]) ? 1 : 0;   // caret just before an operator → replace it
   }
 
   function inputPercent() {
@@ -661,12 +726,14 @@
     state.done = false;
     state.error = false;
     state.lastResult = null;
+    state.cursor = null;
   }
 
   function equals() {
     if (state.done || state.error) return;
     const src = closeParens(trimTrailing(state.expr));
     if (!src) return;
+    state.cursor = null;
     try {
       const v = evaluate(src);
       if (!isFinite(v)) throw new Error("Math error");
@@ -716,6 +783,39 @@
     return { big, live };
   }
 
+  /* Caret ⇄ screen mapping.
+   * prettyExpr() maps each internal char to exactly one screen char and only
+   * ADDS thousands commas + zero-width spaces, so we just skip those two. */
+  const ZW = "​";
+  function displayIndex(text, pos) {
+    let d = 0, n = 0;
+    while (d < text.length && n < pos) { const ch = text[d++]; if (ch !== "," && ch !== ZW) n++; }
+    while (text[d] === ZW) d++;
+    return d;
+  }
+
+  // Screen point → internal caret index (nearest character boundary, line-aware).
+  // Uses Range rects, so it works despite user-select: none.
+  function caretFromPoint(x, y) {
+    const walker = document.createTreeWalker(exprEl, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let idx = 0, best = state.expr.length, bestD = Infinity;
+    for (let node; (node = walker.nextNode()); ) {
+      for (let k = 0; k < node.data.length; k++) {
+        const ch = node.data[k];
+        if (ch === "," || ch === ZW) continue;
+        range.setStart(node, k); range.setEnd(node, k + 1);
+        const r = range.getBoundingClientRect();
+        const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+        const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+        const dist = dy * 1000 + dx;               // same line first, then nearest x
+        if (dist < bestD) { bestD = dist; best = x < (r.left + r.right) / 2 ? idx : idx + 1; }
+        idx++;
+      }
+    }
+    return Math.min(best, state.expr.length);
+  }
+
   let lastDone = false;
 
   function render() {
@@ -732,7 +832,16 @@
 
     // zero-width spaces after operators = clean wrap points
     const exprText = prettyExpr(state.expr).replace(/([×÷+−(])/g, "$1​");
-    exprEl.textContent = exprText;
+    const showCaret = state.cursor !== null && !state.done && !state.error && state.expr !== "";
+    let caretEl = null;
+    if (showCaret) {
+      const d = displayIndex(exprText, caretPos());
+      caretEl = document.createElement("span");   // fresh node each render → blink restarts, solid while typing
+      caretEl.className = "caret";
+      exprEl.replaceChildren(exprText.slice(0, d), caretEl, exprText.slice(d));
+    } else {
+      exprEl.textContent = exprText;
+    }
 
     let resText = "";
     if (state.error) resText = "Error";
@@ -759,6 +868,10 @@
       resultEl.style.fontSize = r.size + "px";
     }
     exprWrap.scrollTop = exprWrap.scrollHeight; // keep the latest input in view
+    if (caretEl) {                              // …or the caret, when editing mid-equation
+      const c = caretEl.getBoundingClientRect(), w = exprWrap.getBoundingClientRect();
+      if (c.top < w.top) exprWrap.scrollTop -= w.top - c.top;
+    }
 
     // AC ⇄ backspace (iOS 18 behaviour)
     const showBack = state.expr !== "" && !state.done && !state.error;
@@ -770,7 +883,8 @@
         : "AC";
     }
 
-    const pending = !state.done && isOp(lastChar()) ? lastChar() : null;
+    const prevChar = state.expr.charAt(caretPos() - 1);
+    const pending = !state.done && prevChar && isOp(prevChar) ? prevChar : null;
     document.querySelectorAll(".key.op[data-op]").forEach((k) =>
       k.classList.toggle("active", k.dataset.op === pending)
     );
@@ -912,7 +1026,7 @@
       li.querySelector('[data-act="use"]').addEventListener("click", () => {
         state.lastResult = t.total;
         state.expr = toInternal(t.total);
-        state.done = false; state.error = false;
+        state.done = false; state.error = false; state.cursor = null;
         toggleHistory(false);
         render();
       });
@@ -979,15 +1093,15 @@
    *  DISPATCH & GESTURES
    * ========================================================= */
   function handle(btn) {
-    if (btn.dataset.digit !== undefined) inputDigit(btn.dataset.digit);
-    else if (btn.dataset.op) inputOperator(btn.dataset.op);
+    if (btn.dataset.digit !== undefined) editAt((a) => inputDigit(btn.dataset.digit, a));
+    else if (btn.dataset.op) editAt((a) => inputOperator(btn.dataset.op, a));
     else switch (btn.dataset.action) {
       case "clear":   clearAll(); break;
-      case "back":    backspace(); break;
-      case "negate":  negate(); break;
-      case "percent": inputPercent(); break;
-      case "decimal": inputDecimal(); break;
-      case "paren":   inputParen(); break;
+      case "back":    editAt(backspace, false); break;
+      case "negate":  negateAt(); break;
+      case "percent": editAt(inputPercent); break;
+      case "decimal": editAt(inputDecimal); break;
+      case "paren":   editAt(inputParen); break;
       case "equals":  equals(); break;
     }
     render();
@@ -1021,15 +1135,37 @@
   clearKey.addEventListener("contextmenu", (e) => e.preventDefault());
 
   // Horizontal swipe on display deletes the last character
-  let sx = null, sy = null;
+  let sx = null, sy = null, swipedAt = 0;
   displayEl.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
   displayEl.addEventListener("pointerup", (e) => {
-    if (sx !== null && Math.abs(e.clientX - sx) > 40 && Math.abs(e.clientY - sy) < 40) { backspace(); render(); }
+    if (sx !== null && Math.abs(e.clientX - sx) > 40 && Math.abs(e.clientY - sy) < 40) {
+      swipedAt = Date.now();
+      editAt(backspace, false); render();
+    }
     sx = sy = null;
+  });
+
+  // Tap the equation to place the caret. After "=", a tap re-opens the
+  // equation for editing (delayed slightly so a double-tap still just copies).
+  let tapTimer = 0;
+  exprWrap.addEventListener("click", (e) => {
+    if (Date.now() - swipedAt < 400 || !state.expr) return;
+    const x = e.clientX, y = e.clientY;
+    const place = () => {
+      if (!state.expr) return;
+      const idx = caretFromPoint(x, y);
+      state.done = false; state.error = false;
+      state.cursor = idx;
+      render();
+    };
+    clearTimeout(tapTimer);
+    if (state.done || state.error) tapTimer = setTimeout(place, 280);
+    else place();
   });
 
   // Double-tap display to copy
   displayEl.addEventListener("dblclick", async () => {
+    clearTimeout(tapTimer);
     const raw = state.done ? resultEl.textContent : (resultEl.textContent || exprEl.textContent);
     const text = raw.replace(/[,​]/g, "").replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
     try { await navigator.clipboard.writeText(text); showToast("Copied " + text); }
@@ -1057,7 +1193,10 @@
     let sel = null;
     if (/^[0-9]$/.test(e.key)) sel = `[data-digit="${e.key}"]`;
     else if (keyMap[e.key]) sel = keyMap[e.key];
-    else if (e.key === "Backspace") { e.preventDefault(); backspace(); render(); flash(clearKey); return; }
+    else if (e.key === "Backspace") { e.preventDefault(); editAt(backspace, false); render(); flash(clearKey); return; }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End") {
+      e.preventDefault(); moveCaret(e.key); render(); return;
+    }
     else if (e.key === "Escape" || e.key === "Delete" || e.key.toLowerCase() === "c") { clearAll(); render(); flash(clearKey); return; }
     else if (e.key === "F9" || e.key === "_") sel = '[data-action="negate"]';
     if (!sel) return;
