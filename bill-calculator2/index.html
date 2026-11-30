@@ -13,7 +13,7 @@
      ──────────────────────────────────────────────────────────────── -->
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'self';
-               script-src 'sha256-EnV9osple2aLZ1YIWsiXl+HnGLo+txsPKMxjxM94nv8=' https://cdn.sheetjs.com;
+               script-src 'sha256-6hUfX0QTNu9+72uXEu5l8Vut+4BuQHqnzCfAUppkYfA=' https://cdn.sheetjs.com;
                style-src 'self' 'unsafe-inline';
                img-src 'self';
                font-src 'self';
@@ -2642,21 +2642,37 @@ function enableCalculation(id) {
     const pos = ta.selectionStart;
     const val = ta.value;
     const { start, end, lineIndex, text } = lineInfoAt(val, pos);
-    const line = text.trim();
-    let replacement = line;
 
-    if (line) {
-      const result = safeCalc(line);
-      if (!isNaN(result)) {
-        replacement = formatEvaluated(result);
-        if (!PURE_NUMBER_RE.test(line)) {
-          rememberExpression(ta, lineIndex, line, replacement);
+    // Caret placed INSIDE an amount (text on both sides) → split there:
+    // the left part stays on this line, the right part moves to the next.
+    const before = text.slice(0, pos - start);
+    const after  = text.slice(pos - start);
+    const split  = ta.selectionStart === ta.selectionEnd && before.trim() !== "" && after.trim() !== "";
+
+    // Caret at the START of an amount → push the whole line down, like a
+    // normal text editor: a new line opens above, the caret stays with the number.
+    const pushDown = ta.selectionStart === ta.selectionEnd && before.trim() === "" && after.trim() !== "";
+
+    if (pushDown) {
+      replaceRange(ta, start, start, "\n");
+      ta.selectionStart = ta.selectionEnd = pos + 1;
+    } else {
+      const line = split ? before.trim() : text.trim();
+      let replacement = line;
+
+      if (line) {
+        const result = safeCalc(line);
+        if (!isNaN(result)) {
+          replacement = formatEvaluated(result);
+          if (!PURE_NUMBER_RE.test(line)) {
+            rememberExpression(ta, lineIndex, line, replacement);
+          }
         }
       }
-    }
 
-    replaceRange(ta, start, end, replacement + "\n");
-    ta.selectionStart = ta.selectionEnd = start + replacement.length + 1;
+      replaceRange(ta, start, end, replacement + "\n" + (split ? after.trim() : ""));
+      ta.selectionStart = ta.selectionEnd = start + replacement.length + 1;
+    }
 
     hideSummary();
 
