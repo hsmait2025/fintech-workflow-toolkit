@@ -1,0 +1,2590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A4 Invoice, Receipt &amp; Cash Memo Generator</title>
+  <style>
+    :root {
+      --bg-workspace: #eef1f5;
+      --paper-bg: #ffffff;
+      --ink-black: #000000;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --border-light: #d1d5db;
+      --border-dark: #000000;
+      --row-alt: #f9fafb;
+      --inv-scale: 1.2;
+      --rcp-scale: 1.2;
+      --kacha-scale: 1.2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-workspace);
+      color: var(--ink-black);
+      line-height: 1.45;
+      padding: 20px 12px 60px;
+    }
+
+    /* Mode Tabs & Toolbar (Hidden on Print) */
+    .workspace-header {
+      max-width: 210mm;
+      margin: 0 auto 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #dfe4ec;
+      padding: 5px;
+      border-radius: 9px;
+      width: fit-content;
+      max-width: 100%;
+    }
+
+    .tab-btn {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .toolbar {
+      background: #ffffff;
+      padding: 12px 16px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toolbar label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .toolbar select,
+    .toolbar button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toolbar select {
+      background: #f9fafb;
+      color: #000000;
+    }
+
+    .font-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f9fafb;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .font-control button {
+      padding: 4px 8px !important;
+      border: none !important;
+      background: transparent !important;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .font-control button:hover {
+      background: #e5e7eb !important;
+    }
+
+    .font-control span {
+      font-size: 12.5px;
+      font-weight: 700;
+      min-width: 40px;
+      text-align: center;
+      color: #000000;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent) !important;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .btn-secondary:hover {
+      background: #f3f4f6;
+    }
+
+    .btn-danger {
+      background: #fff1f2;
+      color: #be123c;
+      border-color: #fecdd3 !important;
+    }
+
+    .btn-danger:hover {
+      background: #ffe4e6;
+    }
+
+    /* Hidden Sections Restore Tray */
+    .restore-tray {
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #92400e;
+    }
+
+    .restore-tray.has-items {
+      display: flex;
+    }
+
+    .restore-pill {
+      background: #ffffff;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .restore-pill:hover {
+      background: #fef3c7;
+    }
+
+    /* Editable Inputs — Pure Black Ink */
+    input, textarea {
+      font-family: inherit;
+      color: #000000;
+      font-weight: 500;
+      background: transparent;
+      border: 1px dashed #9ca3af;
+      border-radius: 3px;
+      padding: 3px 5px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: #6b7280;
+      font-weight: 400;
+    }
+
+    input:hover, textarea:hover {
+      border-color: #4b5563;
+      background-color: #f9fafb;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-style: solid;
+      border-color: var(--accent);
+      background-color: #eff6ff;
+    }
+
+    textarea {
+      resize: vertical;
+      width: 100%;
+    }
+
+    /* Removable Section Wrapper (Used in ALL templates) */
+    .removable-section {
+      position: relative;
+      transition: opacity 0.15s ease;
+    }
+
+    .removable-section:hover {
+      outline: 1px dashed #60a5fa;
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    .section-remove-btn {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      background: #ef4444;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      width: 20px;
+      height: 20px;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+      z-index: 15;
+    }
+
+    .removable-section:hover > .section-remove-btn {
+      display: flex;
+    }
+
+    .section-hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       TAB 1: A4 INVOICE SHEET (DYNAMIC FONT SCALE + CLEAN HEADER)
+       ========================================================= */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: var(--paper-bg);
+      padding: 14mm 16mm;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      color: #000000;
+      font-size: calc(13.5px * var(--inv-scale));
+    }
+
+    .inv-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 2px solid #000000;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .company-block {
+      width: 56%;
+    }
+
+    .company-name {
+      font-size: calc(22px * var(--inv-scale));
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #000000;
+      width: 100%;
+      margin-bottom: 5px;
+    }
+
+    .company-details {
+      font-size: calc(13px * var(--inv-scale));
+      font-weight: 500;
+      color: #000000;
+      line-height: 1.4;
+      min-height: 54px;
+    }
+
+    .invoice-meta-block {
+      width: 40%;
+      text-align: right;
+    }
+
+    .invoice-title {
+      font-size: calc(28px * var(--inv-scale));
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #000000;
+      text-align: right;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: calc(13px * var(--inv-scale));
+      color: #000000;
+    }
+
+    .meta-table td {
+      padding: 2px 0;
+    }
+
+    .meta-table td:first-child {
+      text-align: right;
+      padding-right: 6px;
+    }
+
+    .meta-label-input {
+      text-align: right;
+      font-weight: 700;
+      color: #000000;
+      width: 5.8em;
+      font-size: inherit;
+    }
+
+    .meta-val-input {
+      text-align: right;
+      font-weight: 600;
+      color: #000000;
+      width: 8em;
+      font-size: inherit;
+    }
+
+    /* Billing Grid */
+    .billing-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .billing-box {
+      flex: 1;
+      background: var(--row-alt);
+      border: 1px solid #9ca3af;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .section-label-input {
+      font-size: calc(11.5px * var(--inv-scale));
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #000000;
+      margin-bottom: 5px;
+      width: 100%;
+    }
+
+    .client-name {
+      font-size: calc(15px * var(--inv-scale));
+      font-weight: 700;
+      color: #000000;
+      width: 100%;
+      margin-bottom: 4px;
+    }
+
+    .client-details {
+      font-size: calc(13px * var(--inv-scale));
+      font-weight: 500;
+      color: #000000;
+      min-height: 48px;
+    }
+
+    /* Line Items Table */
+    .items-section {
+      margin-bottom: 18px;
+    }
+
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      font-size: calc(13.5px * var(--inv-scale));
+      color: #000000;
+    }
+
+    .items-table th {
+      background-color: transparent;
+      color: #000000;
+      border-top: 2px solid #000000;
+      border-bottom: 2px solid #000000;
+      padding: 6px 8px;
+    }
+
+    .items-table th input {
+      color: #000000;
+      font-weight: 800;
+      font-size: calc(12.5px * var(--inv-scale));
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      border-color: #9ca3af;
+      width: 100%;
+    }
+
+    .items-table th input:focus {
+      background: #eff6ff;
+      border-color: var(--accent);
+    }
+
+    .items-table th.num input,
+    .items-table td.num {
+      text-align: right;
+    }
+
+    .items-table th.center input,
+    .items-table td.center {
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .items-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #d1d5db;
+      vertical-align: middle;
+      color: #000000;
+    }
+
+    .items-table tbody tr:nth-child(even) {
+      background-color: var(--row-alt);
+    }
+
+    .items-table td input {
+      width: 100%;
+      font-size: calc(13.5px * var(--inv-scale));
+      font-weight: 600;
+      color: #000000;
+    }
+
+    .items-table td input.num-input {
+      text-align: right;
+    }
+
+    .line-total {
+      font-weight: 700;
+      color: #000000;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .row-remove-btn {
+      background: none;
+      border: none;
+      color: #dc2626;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .row-remove-btn:hover {
+      background: #fee2e2;
+    }
+
+    .btn-add-row {
+      background: #f3f4f6;
+      border: 1px dashed #6b7280;
+      color: #000000;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .btn-add-row:hover {
+      background: #e5e7eb;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      margin-top: 8px;
+    }
+
+    .notes-area {
+      flex: 1;
+    }
+
+    .notes-area textarea {
+      font-size: calc(12.5px * var(--inv-scale));
+      font-weight: 500;
+      color: #000000;
+      padding: 8px;
+      min-height: 86px;
+    }
+
+    .totals-box {
+      width: 46%;
+      margin-left: auto;
+    }
+
+    .totals-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: calc(13.5px * var(--inv-scale));
+      color: #000000;
+    }
+
+    .totals-table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #d1d5db;
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .totals-table td:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .total-label-input {
+      font-weight: 700;
+      color: #000000;
+      width: 7.5em;
+      font-size: inherit;
+    }
+
+    .inline-rate-input {
+      width: 3.2em;
+      text-align: right;
+      font-weight: 700;
+      color: #000000;
+      font-size: inherit;
+    }
+
+    .grand-total-row td {
+      border-top: 2px solid #000000;
+      border-bottom: 2px solid #000000;
+      font-size: calc(15.5px * var(--inv-scale));
+      font-weight: 800 !important;
+      color: #000000 !important;
+      padding: 9px 8px;
+      background: var(--row-alt);
+    }
+
+    /* Footer */
+    .inv-footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid #9ca3af;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      font-size: calc(12.5px * var(--inv-scale));
+      color: #000000;
+    }
+
+    .terms-box {
+      flex: 1;
+    }
+
+    .terms-box textarea {
+      color: #000000;
+      font-weight: 500;
+      font-size: inherit;
+    }
+
+    .signature-box {
+      text-align: center;
+      width: 210px;
+      margin-left: auto;
+    }
+
+    .signature-line {
+      border-top: 1.5px solid #000000;
+      margin-top: 38px;
+      padding-top: 4px;
+    }
+
+    .signature-line input {
+      text-align: center;
+      font-weight: 700;
+      color: #000000;
+      width: 100%;
+      font-size: inherit;
+    }
+
+    /* =========================================================
+       TAB 2: RECEIPT (PAYMENT-STYLE WIDE SLIP)
+       ========================================================= */
+    .receipt-wrapper {
+      display: none;
+      justify-content: center;
+    }
+
+    .receipt-sheet {
+      width: 115mm;
+      background: #ffffff;
+      padding: 10mm 8mm;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      font-family: "Courier New", Courier, monospace;
+      color: #000000;
+      font-size: calc(15.5px * var(--rcp-scale));
+      font-weight: 700;
+      line-height: 1.42;
+      transition: width 0.2s ease;
+    }
+
+    .receipt-sheet.width-100 {
+      width: 100mm;
+      padding: 8mm 6mm;
+    }
+
+    .receipt-sheet.width-115 {
+      width: 115mm;
+      padding: 10mm 8mm;
+    }
+
+    .receipt-sheet.width-148 {
+      width: 148mm;
+      padding: 11mm 10mm;
+    }
+
+    .receipt-sheet input,
+    .receipt-sheet textarea {
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      color: #000000;
+      padding: 2px 4px;
+    }
+
+    .rcp-memo-badge {
+      text-align: center;
+      font-size: calc(15px * var(--rcp-scale));
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      width: 100%;
+      margin-bottom: 4px;
+    }
+
+    /* Shop name — clearly bigger than the rest of the receipt */
+    .rcp-store-name {
+      font-size: calc(30px * var(--rcp-scale));
+      font-weight: 900;
+      color: #000000;
+      text-align: center;
+      width: 100%;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 5px;
+      line-height: 1.15;
+    }
+
+    .rcp-store-info {
+      text-align: center;
+      font-size: calc(14px * var(--rcp-scale));
+      font-weight: 700;
+      color: #000000;
+      margin-bottom: 6px;
+    }
+
+    .rcp-divider {
+      border-top: 2px dashed #000000;
+      margin: 9px 0;
+    }
+
+    .rcp-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-size: calc(14.5px * var(--rcp-scale));
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .rcp-meta-lbl {
+      width: 50%;
+      min-width: 8.4em;
+      text-align: left;
+      font-weight: 800;
+    }
+
+    .rcp-meta-val {
+      width: 46%;
+      min-width: 0;
+      text-align: right;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .rcp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0;
+      font-size: calc(14.5px * var(--rcp-scale));
+      color: #000000;
+    }
+
+    .rcp-table th {
+      border-top: 2px dashed #000000;
+      border-bottom: 2px dashed #000000;
+      padding: 5px 3px;
+      text-align: left;
+    }
+
+    .rcp-table th input {
+      width: 100%;
+      font-weight: 900;
+      font-size: calc(12.5px * var(--rcp-scale));
+      text-transform: uppercase;
+      color: #000000;
+    }
+
+    .rcp-table th.num input,
+    .rcp-table td.num {
+      text-align: right;
+    }
+
+    .rcp-table td {
+      padding: 5px 3px;
+      border-bottom: 1.5px dotted #000000;
+      vertical-align: middle;
+    }
+
+    .rcp-table td input {
+      width: 100%;
+      font-weight: 800;
+      font-size: calc(14.5px * var(--rcp-scale));
+    }
+
+    .rcp-table td input.num-input {
+      text-align: right;
+    }
+
+    .rcp-line-amt {
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .rcp-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: calc(15px * var(--rcp-scale));
+      font-weight: 800;
+      color: #000000;
+    }
+
+    .rcp-total-lbl {
+      width: 7.5em;
+      font-weight: 800;
+    }
+
+    .rcp-rate-input {
+      width: 3.2em;
+      text-align: right;
+      font-weight: 800;
+    }
+
+    .rcp-grand {
+      font-size: calc(18.5px * var(--rcp-scale));
+      font-weight: 900;
+      color: #000000;
+      border-top: 2px dashed #000000;
+      border-bottom: 2px dashed #000000;
+      padding: 7px 0;
+      margin: 7px 0;
+    }
+
+    .rcp-footer-note {
+      text-align: center;
+      font-size: calc(14px * var(--rcp-scale));
+      font-weight: 700;
+      color: #000000;
+      margin-top: 6px;
+    }
+
+    /* =========================================================
+       TAB 3: SIMPLE CASH MEMO — CLASSIC RULED SLIP
+       ========================================================= */
+    .kacha-wrapper {
+      display: none;
+      justify-content: center;
+    }
+
+    .kacha-sheet {
+      width: 148mm;
+      background: #ffffff;
+      padding: 10mm 9mm;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      color: #000000;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: calc(13.5px * var(--kacha-scale));
+      line-height: 1.4;
+      transition: width 0.2s ease;
+    }
+
+    .kacha-sheet.kacha-w-100 {
+      width: 100mm;
+      padding: 8mm 6mm;
+    }
+
+    .kacha-sheet.kacha-w-115 {
+      width: 115mm;
+      padding: 9mm 7mm;
+    }
+
+    .kacha-sheet.kacha-w-148 {
+      width: 148mm;
+      padding: 10mm 9mm;
+    }
+
+    .kacha-sheet input,
+    .kacha-sheet textarea {
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 600;
+      color: #000000;
+      padding: 2px 4px;
+    }
+
+    /* Shop name — clearly bigger than the rest of the slip */
+    .kacha-shop-name {
+      display: block;
+      width: 100%;
+      text-align: center;
+      font-size: calc(32px * var(--kacha-scale));
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+      line-height: 1.15;
+    }
+
+    .kacha-shop-info {
+      display: block;
+      width: 100%;
+      text-align: center;
+      font-size: calc(12px * var(--kacha-scale));
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .kacha-doc-title {
+      display: block;
+      width: 100%;
+      text-align: center;
+      font-size: calc(16px * var(--kacha-scale));
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+    }
+
+    .kacha-rule {
+      border-top: 1.5px solid #000000;
+      margin: 7px 0;
+    }
+
+    .kacha-rule-double {
+      border-top: 3px double #000000;
+      margin: 7px 0;
+    }
+
+    .kacha-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin: 5px 0;
+    }
+
+    .kacha-meta-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .kacha-lbl {
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: calc(12.5px * var(--kacha-scale));
+    }
+
+    .kacha-val {
+      flex: 1;
+      min-width: 0;
+      font-weight: 600;
+    }
+
+    .kacha-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 2px;
+      font-size: calc(13px * var(--kacha-scale));
+    }
+
+    .kacha-table th {
+      background: #efefef;
+      border-top: 1.5px solid #000000;
+      border-bottom: 1.5px solid #000000;
+      padding: 5px 6px;
+    }
+
+    .kacha-table th input {
+      width: 100%;
+      font-weight: 800;
+      font-size: calc(11.5px * var(--kacha-scale));
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #000000;
+    }
+
+    .kacha-table th.num input,
+    .kacha-table td.num {
+      text-align: right;
+    }
+
+    .kacha-table th.center input,
+    .kacha-table td.center {
+      text-align: center;
+    }
+
+    .kacha-table td {
+      padding: 5px 6px;
+      border-bottom: 1px dotted #6b7280;
+      vertical-align: middle;
+    }
+
+    .kacha-table td input {
+      width: 100%;
+      font-weight: 600;
+      font-size: calc(13px * var(--kacha-scale));
+    }
+
+    .kacha-table td input.num-input {
+      text-align: right;
+    }
+
+    .kacha-line-amt {
+      font-weight: 800;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kacha-totals {
+      width: 68%;
+      margin-left: auto;
+      margin-top: 6px;
+    }
+
+    .kacha-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 0;
+      font-weight: 700;
+      font-size: calc(13px * var(--kacha-scale));
+      border-bottom: 1px dotted #9ca3af;
+    }
+
+    .kacha-total-lbl {
+      width: 8em;
+      flex-shrink: 0;
+      font-weight: 800;
+    }
+
+    .kacha-rate-input {
+      width: 3.2em;
+      text-align: right;
+      font-weight: 800;
+    }
+
+    .kacha-total-row.grand {
+      border-top: 2px solid #000000;
+      border-bottom: 2px solid #000000;
+      font-size: calc(15px * var(--kacha-scale));
+      font-weight: 900;
+      padding: 6px 0;
+    }
+
+    /* Amount cells: never overflow, wrap gracefully if extremely narrow */
+    #kachaSubtotal,
+    #kachaDiscountAmt,
+    #kachaTaxAmt,
+    #kachaGrandTotal {
+      min-width: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .kacha-words {
+      margin-top: 8px;
+      font-size: calc(12px * var(--kacha-scale));
+      font-weight: 700;
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    .kacha-words strong {
+      font-style: normal;
+      font-weight: 800;
+    }
+
+    .kacha-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-top: 22px;
+    }
+
+    .kacha-pay {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .kacha-sign {
+      width: 42%;
+      text-align: center;
+    }
+
+    .kacha-sign .line {
+      border-top: 1.5px solid #000000;
+      margin-top: 30px;
+      padding-top: 4px;
+    }
+
+    .kacha-sign input {
+      width: 100%;
+      text-align: center;
+      font-weight: 700;
+      font-size: calc(11.5px * var(--kacha-scale));
+    }
+
+    /* Responsive Preview on Narrow Screens */
+    @media screen and (max-width: 820px) {
+      .a4-sheet {
+        width: 100%;
+        min-height: auto;
+        padding: 16px;
+      }
+      .inv-header, .billing-grid, .summary-grid, .inv-footer {
+        flex-direction: column;
+      }
+      .company-block, .invoice-meta-block, .notes-area, .totals-box, .signature-box {
+        width: 100%;
+        text-align: left;
+      }
+      .invoice-title, .meta-table td:first-child, .meta-label-input, .meta-val-input {
+        text-align: left;
+      }
+      .receipt-sheet {
+        max-width: 100%;
+      }
+      .kacha-sheet {
+        max-width: 100%;
+      }
+      .kacha-meta-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+      .kacha-totals {
+        width: 100%;
+      }
+    }
+
+    /* Print Media Rules */
+    @media print {
+      body {
+        background: none;
+        padding: 0;
+        margin: 0;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .removable-section:hover {
+        outline: none !important;
+      }
+
+      input, textarea {
+        border-color: transparent !important;
+        background: transparent !important;
+        padding: 0 !important;
+        color: #000000 !important;
+      }
+
+      input::placeholder, textarea::placeholder {
+        color: transparent !important;
+      }
+
+      textarea {
+        resize: none;
+        overflow: hidden;
+      }
+
+      /* Invoice Mode Print */
+      body.mode-invoice .a4-sheet {
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        margin: 0;
+        padding: 14mm 16mm;
+        box-shadow: none;
+        border: none;
+      }
+
+      /* Receipt Mode Print */
+      body.mode-receipt .receipt-wrapper {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: flex-start !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+      }
+
+      body.mode-receipt .receipt-sheet {
+        box-shadow: none;
+        margin: 0 auto !important;
+        padding: 6mm 5mm;
+      }
+
+      /* Cash Memo Mode Print */
+      body.mode-kacha .kacha-wrapper {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: flex-start !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+      }
+
+      body.mode-kacha .kacha-sheet {
+        box-shadow: none;
+        margin: 0 auto !important;
+        padding: 8mm 7mm;
+      }
+    }
+  </style>
+  <style id="dynamicPageRule">
+    @page { size: A4 portrait; margin: 0; }
+  </style>
+</head>
+<body class="mode-invoice">
+
+  <!-- Workspace Header: Tabs + Controls -->
+  <div class="workspace-header no-print">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" id="tabInvoice" role="tab" aria-selected="true">A4 Invoice Template</button>
+        <button type="button" class="tab-btn" id="tabReceipt" role="tab" aria-selected="false">Receipt</button>
+        <button type="button" class="tab-btn" id="tabKacha" role="tab" aria-selected="false">Cash Memo</button>
+      </div>
+    </div>
+
+    <!-- Invoice Toolbar -->
+    <div class="toolbar" id="invoiceToolbar">
+      <div class="toolbar-group">
+        <label for="invCurrency">Currency:</label>
+        <select id="invCurrency">
+          <option value="₹">INR (₹)</option>
+          <option value="$">USD ($)</option>
+          <option value="€">EUR (€)</option>
+          <option value="£">GBP (£)</option>
+        </select>
+
+        <label>Font Size:</label>
+        <div class="font-control">
+          <button type="button" id="invFontDec" title="Decrease Font Size">A-</button>
+          <span id="invFontDisplay">120%</span>
+          <button type="button" id="invFontInc" title="Increase Font Size">A+</button>
+        </div>
+
+        <button type="button" class="btn-secondary" id="invAddRowTop">+ Add Line Item</button>
+      </div>
+      <div class="toolbar-group">
+        <button type="button" class="btn-danger" id="invResetBtn">Clear Invoice</button>
+        <button type="button" class="btn-primary" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <!-- Hidden Sections Restore Bar (Invoice) -->
+    <div class="restore-tray" id="invRestoreTray">
+      <span><strong>Removed Invoice Sections:</strong></span>
+      <div id="invRestoreButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+    </div>
+
+    <!-- Receipt Toolbar -->
+    <div class="toolbar" id="receiptToolbar" style="display: none;">
+      <div class="toolbar-group">
+        <label for="rcpWidth">Receipt Width:</label>
+        <select id="rcpWidth">
+          <option value="100">100mm (Narrow Slip)</option>
+          <option value="115" selected>115mm (Standard Receipt)</option>
+          <option value="148">148mm (A5)</option>
+        </select>
+
+        <label for="rcpCurrency">Currency:</label>
+        <select id="rcpCurrency">
+          <option value="₹">INR (₹)</option>
+          <option value="$">USD ($)</option>
+          <option value="€">EUR (€)</option>
+          <option value="£">GBP (£)</option>
+        </select>
+
+        <label>Font Size:</label>
+        <div class="font-control">
+          <button type="button" id="rcpFontDec" title="Decrease Font Size">A-</button>
+          <span id="rcpFontDisplay">120%</span>
+          <button type="button" id="rcpFontInc" title="Increase Font Size">A+</button>
+        </div>
+
+        <button type="button" class="btn-secondary" id="rcpAddRowTop">+ Add Item</button>
+      </div>
+      <div class="toolbar-group">
+        <button type="button" class="btn-danger" id="rcpResetBtn">Clear Receipt</button>
+        <button type="button" class="btn-primary" onclick="window.print()">Print Receipt</button>
+      </div>
+    </div>
+
+    <!-- Hidden Labels / Sections Restore Bar (Receipt) -->
+    <div class="restore-tray" id="rcpRestoreTray">
+      <span><strong>Removed Receipt Fields:</strong></span>
+      <div id="rcpRestoreButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+    </div>
+
+    <!-- Cash Memo Toolbar -->
+    <div class="toolbar" id="kachaToolbar" style="display: none;">
+      <div class="toolbar-group">
+        <label for="kachaWidth">Memo Width:</label>
+        <select id="kachaWidth">
+          <option value="100">100mm (Small Slip)</option>
+          <option value="115">115mm (Narrow Pad)</option>
+          <option value="148" selected>148mm (A5 / Standard)</option>
+        </select>
+
+        <label for="kachaCurrency">Currency:</label>
+        <select id="kachaCurrency">
+          <option value="₹">INR (₹)</option>
+          <option value="$">USD ($)</option>
+          <option value="€">EUR (€)</option>
+          <option value="£">GBP (£)</option>
+        </select>
+
+        <label>Font Size:</label>
+        <div class="font-control">
+          <button type="button" id="kachaFontDec" title="Decrease Font Size">A-</button>
+          <span id="kachaFontDisplay">120%</span>
+          <button type="button" id="kachaFontInc" title="Increase Font Size">A+</button>
+        </div>
+
+        <button type="button" class="btn-secondary" id="kachaAddRowTop">+ Add Item</button>
+      </div>
+      <div class="toolbar-group">
+        <button type="button" class="btn-danger" id="kachaResetBtn">Clear Cash Memo</button>
+        <button type="button" class="btn-primary" onclick="window.print()">Print Cash Memo</button>
+      </div>
+    </div>
+
+    <!-- Hidden Labels / Sections Restore Bar (Cash Memo) -->
+    <div class="restore-tray" id="kachaRestoreTray">
+      <span><strong>Removed Cash Memo Fields:</strong></span>
+      <div id="kachaRestoreButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VIEW 1: A4 INVOICE TEMPLATE
+       ========================================================= -->
+  <main class="a4-sheet" id="invoiceView">
+    <div>
+      <!-- Section 1: Header -->
+      <header class="inv-header removable-section" data-inv-sec="sec-header" data-sec-name="Header &amp; Meta">
+        <button type="button" class="section-remove-btn no-print" title="Remove Header Section">&times;</button>
+
+        <div class="company-block removable-section" data-inv-sec="sec-sender" data-sec-name="Sender Info">
+          <button type="button" class="section-remove-btn no-print" title="Remove Sender Block">&times;</button>
+          <input type="text" class="company-name" data-inv-persist="companyName" placeholder="Your Company / Business Name" />
+          <textarea class="company-details" data-inv-persist="companyDetails" rows="3" placeholder="Street Address, City, State, PIN&#10;Phone | Email&#10;Tax ID / GSTIN"></textarea>
+        </div>
+
+        <div class="invoice-meta-block removable-section" data-inv-sec="sec-meta" data-sec-name="Document Title &amp; Dates">
+          <button type="button" class="section-remove-btn no-print" title="Remove Invoice Meta">&times;</button>
+          <input type="text" class="invoice-title" data-inv-persist="docTitle" data-default-label="INVOICE" value="INVOICE" />
+          <table class="meta-table">
+            <tr>
+              <td><input type="text" class="meta-label-input" data-inv-persist="metaLbl1" data-default-label="Invoice #:" value="Invoice #:" /></td>
+              <td><input type="text" class="meta-val-input" data-inv-persist="invoiceNo" placeholder="Number" /></td>
+            </tr>
+            <tr>
+              <td><input type="text" class="meta-label-input" data-inv-persist="metaLbl2" data-default-label="Date:" value="Date:" /></td>
+              <td><input type="date" class="meta-val-input" data-inv-persist="invoiceDate" /></td>
+            </tr>
+            <tr>
+              <td><input type="text" class="meta-label-input" data-inv-persist="metaLbl3" data-default-label="Due Date:" value="Due Date:" /></td>
+              <td><input type="date" class="meta-val-input" data-inv-persist="dueDate" /></td>
+            </tr>
+          </table>
+        </div>
+      </header>
+
+      <!-- Section 2: Billing & Shipping Boxes -->
+      <section class="billing-grid removable-section" data-inv-sec="sec-billing-row" data-sec-name="Billing Row">
+        <button type="button" class="section-remove-btn no-print" title="Remove Entire Billing Row">&times;</button>
+
+        <div class="billing-box removable-section" data-inv-sec="sec-bill-to" data-sec-name="Bill To">
+          <button type="button" class="section-remove-btn no-print" title="Remove Bill To Box">&times;</button>
+          <input type="text" class="section-label-input" data-inv-persist="billToLabel" data-default-label="BILL TO" value="BILL TO" />
+          <input type="text" class="client-name" data-inv-persist="clientName" placeholder="Client / Customer Name" />
+          <textarea class="client-details" data-inv-persist="clientDetails" rows="3" placeholder="Client Address&#10;City, State, PIN&#10;Phone / Email / Tax ID"></textarea>
+        </div>
+
+        <div class="billing-box removable-section" data-inv-sec="sec-ship-to" data-sec-name="Ship To / Reference">
+          <button type="button" class="section-remove-btn no-print" title="Remove Ship To Box">&times;</button>
+          <input type="text" class="section-label-input" data-inv-persist="shipToLabel" data-default-label="SHIP TO / REFERENCE" value="SHIP TO / REFERENCE" />
+          <input type="text" class="client-name" data-inv-persist="shipName" placeholder="Recipient / Reference Title" />
+          <textarea class="client-details" data-inv-persist="shipDetails" rows="3" placeholder="Shipping Address or PO Reference&#10;Payment Terms"></textarea>
+        </div>
+      </section>
+
+      <!-- Section 3: Line Items Table -->
+      <section class="items-section removable-section" data-inv-sec="sec-items" data-sec-name="Line Items Table">
+        <button type="button" class="section-remove-btn no-print" title="Remove Line Items Table">&times;</button>
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th style="width: 6%;" class="center"><input type="text" data-inv-persist="thNum" data-default-label="#" value="#" /></th>
+              <th style="width: 38%;"><input type="text" data-inv-persist="thDesc" data-default-label="Item Description" value="Item Description" /></th>
+              <th style="width: 11%;" class="num"><input type="text" data-inv-persist="thQty" data-default-label="Qty" value="Qty" /></th>
+              <th style="width: 21%;" class="num"><input type="text" data-inv-persist="thPrice" data-default-label="Unit Price" value="Unit Price" /></th>
+              <th style="width: 20%;" class="num"><input type="text" data-inv-persist="thAmt" data-default-label="Amount" value="Amount" /></th>
+              <th style="width: 4%;" class="center no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+        <div class="no-print">
+          <button type="button" class="btn-add-row" id="invAddRowInline">+ Add Line Item</button>
+        </div>
+      </section>
+
+      <!-- Section 4: Notes & Totals -->
+      <section class="summary-grid removable-section" data-inv-sec="sec-summary-row" data-sec-name="Notes &amp; Totals Row">
+        <button type="button" class="section-remove-btn no-print" title="Remove Notes & Totals Row">&times;</button>
+
+        <div class="notes-area removable-section" data-inv-sec="sec-notes" data-sec-name="Notes / Bank Info">
+          <button type="button" class="section-remove-btn no-print" title="Remove Notes Block">&times;</button>
+          <input type="text" class="section-label-input" data-inv-persist="notesLabel" data-default-label="PAYMENT INSTRUCTIONS / NOTES" value="PAYMENT INSTRUCTIONS / NOTES" />
+          <textarea data-inv-persist="notes" rows="4" placeholder="Bank details, UPI ID, or payment notes..."></textarea>
+        </div>
+
+        <div class="totals-box removable-section" data-inv-sec="sec-totals" data-sec-name="Totals Summary">
+          <button type="button" class="section-remove-btn no-print" title="Remove Totals Box">&times;</button>
+          <table class="totals-table">
+            <tr>
+              <td><input type="text" class="total-label-input" data-inv-persist="lblSubtotal" data-default-label="Subtotal" value="Subtotal" /></td>
+              <td id="invSubtotal">0.00</td>
+            </tr>
+            <tr>
+              <td>
+                <input type="text" class="total-label-input" style="width: 5.8em;" data-inv-persist="lblDiscount" data-default-label="Discount" value="Discount" />
+                (<input type="number" id="invDiscountRate" class="inline-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+              </td>
+              <td id="invDiscountAmt">- 0.00</td>
+            </tr>
+            <tr>
+              <td>
+                <input type="text" class="total-label-input" style="width: 5.8em;" data-inv-persist="lblTax" data-default-label="Tax" value="Tax" />
+                (<input type="number" id="invTaxRate" class="inline-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+              </td>
+              <td id="invTaxAmt">+ 0.00</td>
+            </tr>
+            <tr class="grand-total-row">
+              <td><input type="text" class="total-label-input" data-inv-persist="lblGrand" data-default-label="Total" value="Total" /></td>
+              <td id="invGrandTotal">0.00</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Section 5: Footer -->
+    <footer class="inv-footer removable-section" data-inv-sec="sec-footer" data-sec-name="Footer">
+      <button type="button" class="section-remove-btn no-print" title="Remove Entire Footer">&times;</button>
+
+      <div class="terms-box removable-section" data-inv-sec="sec-terms" data-sec-name="Terms &amp; Conditions">
+        <button type="button" class="section-remove-btn no-print" title="Remove Terms">&times;</button>
+        <input type="text" class="section-label-input" data-inv-persist="termsTitle" data-default-label="TERMS &amp; CONDITIONS" value="TERMS &amp; CONDITIONS" />
+        <textarea data-inv-persist="termsBody" rows="2" placeholder="Enter terms, jurisdiction, or return policy..."></textarea>
+      </div>
+
+      <div class="signature-box removable-section" data-inv-sec="sec-signature" data-sec-name="Signature">
+        <button type="button" class="section-remove-btn no-print" title="Remove Signature">&times;</button>
+        <div class="signature-line">
+          <input type="text" data-inv-persist="signLabel" data-default-label="Authorized Signatory" value="Authorized Signatory" />
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- =========================================================
+       VIEW 2: RECEIPT (PAYMENT-STYLE)
+       ========================================================= -->
+  <section class="receipt-wrapper" id="receiptView">
+    <div class="receipt-sheet width-115" id="receiptSheet">
+
+      <!-- Document Badge -->
+      <div class="removable-section" data-rcp-sec="rcp-badge" data-sec-name="Receipt Title">
+        <button type="button" class="section-remove-btn no-print" title="Remove Title">&times;</button>
+        <input type="text" class="rcp-memo-badge" data-rcp-persist="memoBadge" data-default-label="CASH MEMO / ESTIMATE" value="CASH MEMO / ESTIMATE" />
+      </div>
+
+      <!-- Store Name -->
+      <div class="removable-section" data-rcp-sec="rcp-store-name" data-sec-name="Shop Name">
+        <button type="button" class="section-remove-btn no-print" title="Remove Shop Name">&times;</button>
+        <input type="text" class="rcp-store-name" data-rcp-persist="storeName" placeholder="SHOP / FIRM NAME" />
+      </div>
+
+      <!-- Store Address / Phone -->
+      <div class="removable-section" data-rcp-sec="rcp-store-info" data-sec-name="Shop Address &amp; Phone">
+        <button type="button" class="section-remove-btn no-print" title="Remove Address">&times;</button>
+        <textarea class="rcp-store-info" data-rcp-persist="storeInfo" rows="2" placeholder="Address Line&#10;Phone / Mobile No."></textarea>
+      </div>
+
+      <div class="rcp-divider"></div>
+
+      <!-- Memo Number Row -->
+      <div class="rcp-meta-row removable-section" data-rcp-sec="rcp-row-no" data-sec-name="Memo #">
+        <button type="button" class="section-remove-btn no-print" title="Remove Memo #">&times;</button>
+        <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblNo" data-default-label="Memo #:" value="Memo #:" />
+        <input type="text" class="rcp-meta-val" data-rcp-persist="rcpNo" placeholder="Number" />
+      </div>
+
+      <!-- Date Row -->
+      <div class="rcp-meta-row removable-section" data-rcp-sec="rcp-row-date" data-sec-name="Date">
+        <button type="button" class="section-remove-btn no-print" title="Remove Date">&times;</button>
+        <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblDate" data-default-label="Date:" value="Date:" />
+        <input type="date" class="rcp-meta-val" data-rcp-persist="rcpDate" />
+      </div>
+
+      <!-- Party / Customer Row -->
+      <div class="rcp-meta-row removable-section" data-rcp-sec="rcp-row-cust" data-sec-name="Customer Name">
+        <button type="button" class="section-remove-btn no-print" title="Remove Customer">&times;</button>
+        <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblCust" data-default-label="Party / Name:" value="Party / Name:" />
+        <input type="text" class="rcp-meta-val" data-rcp-persist="rcpCustomer" placeholder="Optional" />
+      </div>
+
+      <div class="rcp-divider"></div>
+
+      <!-- Receipt Items Table -->
+      <div class="removable-section" data-rcp-sec="rcp-items-sec" data-sec-name="Items Table">
+        <button type="button" class="section-remove-btn no-print" title="Remove Items Table">&times;</button>
+        <table class="rcp-table">
+          <thead>
+            <tr>
+              <th style="width: 39%;"><input type="text" data-rcp-persist="rcpThItem" data-default-label="Item" value="Item" /></th>
+              <th style="width: 14%;" class="num"><input type="text" data-rcp-persist="rcpThQty" data-default-label="Qty" value="Qty" /></th>
+              <th style="width: 18%;" class="num"><input type="text" data-rcp-persist="rcpThRate" data-default-label="Rate" value="Rate" /></th>
+              <th style="width: 25%;" class="num"><input type="text" data-rcp-persist="rcpThAmt" data-default-label="Amount" value="Amount" /></th>
+              <th style="width: 4%;" class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="rcpItemsBody"></tbody>
+        </table>
+
+        <div class="no-print" style="margin: 6px 0;">
+          <button type="button" class="btn-add-row" style="width: 100%; font-family: sans-serif;" id="rcpAddRowInline">+ Add Item</button>
+        </div>
+      </div>
+
+      <div class="rcp-divider"></div>
+
+      <!-- Subtotal Row -->
+      <div class="rcp-total-row removable-section" data-rcp-sec="rcp-row-sub" data-sec-name="Subtotal">
+        <button type="button" class="section-remove-btn no-print" title="Remove Subtotal">&times;</button>
+        <input type="text" class="rcp-total-lbl" data-rcp-persist="rcpLblSub" data-default-label="Subtotal" value="Subtotal" />
+        <span id="rcpSubtotal">0.00</span>
+      </div>
+
+      <!-- Discount Row -->
+      <div class="rcp-total-row removable-section" data-rcp-sec="rcp-row-disc" data-sec-name="Discount">
+        <button type="button" class="section-remove-btn no-print" title="Remove Discount">&times;</button>
+        <span>
+          <input type="text" class="rcp-total-lbl" style="width: 5.8em;" data-rcp-persist="rcpLblDisc" data-default-label="Discount" value="Discount" />
+          (<input type="number" id="rcpDiscountRate" class="rcp-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+        </span>
+        <span id="rcpDiscountAmt">- 0.00</span>
+      </div>
+
+      <!-- Tax Row -->
+      <div class="rcp-total-row removable-section" data-rcp-sec="rcp-row-tax" data-sec-name="Tax">
+        <button type="button" class="section-remove-btn no-print" title="Remove Tax">&times;</button>
+        <span>
+          <input type="text" class="rcp-total-lbl" style="width: 5.8em;" data-rcp-persist="rcpLblTax" data-default-label="Tax" value="Tax" />
+          (<input type="number" id="rcpTaxRate" class="rcp-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+        </span>
+        <span id="rcpTaxAmt">+ 0.00</span>
+      </div>
+
+      <!-- Grand Total Row -->
+      <div class="rcp-total-row rcp-grand removable-section" data-rcp-sec="rcp-row-grand" data-sec-name="Grand Total">
+        <button type="button" class="section-remove-btn no-print" title="Remove Total">&times;</button>
+        <input type="text" class="rcp-total-lbl" style="font-size: inherit; font-weight: 900; width: 6.6em;" data-rcp-persist="rcpLblGrand" data-default-label="NET TOTAL" value="NET TOTAL" />
+        <span id="rcpGrandTotal">0.00</span>
+      </div>
+
+      <!-- Payment Mode Row -->
+      <div class="rcp-meta-row removable-section" style="margin-top: 6px;" data-rcp-sec="rcp-row-pay" data-sec-name="Payment Mode">
+        <button type="button" class="section-remove-btn no-print" title="Remove Payment Mode">&times;</button>
+        <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblPay" data-default-label="Paid Via:" value="Paid Via:" />
+        <input type="text" class="rcp-meta-val" data-rcp-persist="rcpPayMode" placeholder="Cash / UPI / Due" />
+      </div>
+
+      <div class="rcp-divider"></div>
+
+      <!-- Footer Greeting -->
+      <div class="removable-section" data-rcp-sec="rcp-footer-sec" data-sec-name="Footer Note">
+        <button type="button" class="section-remove-btn no-print" title="Remove Footer Note">&times;</button>
+        <textarea class="rcp-footer-note" data-rcp-persist="rcpFooter" rows="2" placeholder="Thank you / Remarks"></textarea>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: SIMPLE CASH MEMO — CLASSIC RULED SLIP
+       ========================================================= -->
+  <section class="kacha-wrapper" id="kachaView">
+    <div class="kacha-sheet kacha-w-148" id="kachaSheet">
+
+      <!-- Shop Name -->
+      <div class="removable-section" data-kacha-sec="k-shop" data-sec-name="Shop Name">
+        <button type="button" class="section-remove-btn no-print" title="Remove Shop Name">&times;</button>
+        <input type="text" class="kacha-shop-name" data-kacha-persist="shopName" placeholder="SHOP / FIRM NAME" />
+      </div>
+
+      <!-- Shop Address / Phone -->
+      <div class="removable-section" data-kacha-sec="k-shop-info" data-sec-name="Shop Address &amp; Phone">
+        <button type="button" class="section-remove-btn no-print" title="Remove Address">&times;</button>
+        <textarea class="kacha-shop-info" data-kacha-persist="shopInfo" rows="2" placeholder="Address Line, City&#10;Phone / Mobile No. / GSTIN"></textarea>
+      </div>
+
+      <div class="kacha-rule-double"></div>
+
+      <!-- Document Title -->
+      <div class="removable-section" data-kacha-sec="k-title" data-sec-name="Bill Title">
+        <button type="button" class="section-remove-btn no-print" title="Remove Title">&times;</button>
+        <input type="text" class="kacha-doc-title" data-kacha-persist="docTitle" data-default-label="CASH MEMO" value="CASH MEMO" />
+      </div>
+
+      <div class="kacha-rule-double"></div>
+
+      <!-- Bill No & Date -->
+      <div class="kacha-meta-row removable-section" data-kacha-sec="k-meta" data-sec-name="Bill No. &amp; Date">
+        <button type="button" class="section-remove-btn no-print" title="Remove Bill No & Date">&times;</button>
+        <div class="kacha-meta-cell">
+          <input type="text" class="kacha-lbl" data-kacha-persist="lblBillNo" data-default-label="Bill No.:" value="Bill No.:" />
+          <input type="text" class="kacha-val" data-kacha-persist="billNo" placeholder="" />
+        </div>
+        <div class="kacha-meta-cell">
+          <input type="text" class="kacha-lbl" data-kacha-persist="lblDate" data-default-label="Date:" value="Date:" />
+          <input type="date" class="kacha-val" data-kacha-persist="billDate" />
+        </div>
+      </div>
+
+      <!-- Customer -->
+      <div class="kacha-meta-row removable-section" data-kacha-sec="k-cust" data-sec-name="Customer">
+        <button type="button" class="section-remove-btn no-print" title="Remove Customer">&times;</button>
+        <div class="kacha-meta-cell">
+          <input type="text" class="kacha-lbl" data-kacha-persist="lblCust" data-default-label="M/s.:" value="M/s.:" />
+          <input type="text" class="kacha-val" data-kacha-persist="customer" placeholder="Customer name / address" />
+        </div>
+      </div>
+
+      <div class="kacha-rule"></div>
+
+      <!-- Items Table -->
+      <div class="removable-section" data-kacha-sec="k-items" data-sec-name="Items Table">
+        <button type="button" class="section-remove-btn no-print" title="Remove Items Table">&times;</button>
+        <table class="kacha-table">
+          <thead>
+            <tr>
+              <th style="width: 6%;" class="center"><input type="text" data-kacha-persist="thSno" data-default-label="S.No" value="S.No" /></th>
+              <th style="width: 42%;"><input type="text" data-kacha-persist="thPart" data-default-label="Particulars" value="Particulars" /></th>
+              <th style="width: 11%;" class="num"><input type="text" data-kacha-persist="thQty" data-default-label="Qty" value="Qty" /></th>
+              <th style="width: 16%;" class="num"><input type="text" data-kacha-persist="thRate" data-default-label="Rate" value="Rate" /></th>
+              <th style="width: 19%;" class="num"><input type="text" data-kacha-persist="thAmt" data-default-label="Amount" value="Amount" /></th>
+              <th style="width: 6%;" class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="kachaItemsBody"></tbody>
+        </table>
+
+        <div class="no-print" style="margin: 6px 0;">
+          <button type="button" class="btn-add-row" style="width: 100%; font-family: sans-serif;" id="kachaAddRowInline">+ Add Item</button>
+        </div>
+      </div>
+
+      <!-- Totals -->
+      <div class="kacha-totals removable-section" data-kacha-sec="k-totals" data-sec-name="Totals">
+        <button type="button" class="section-remove-btn no-print" title="Remove Totals">&times;</button>
+
+        <div class="kacha-total-row">
+          <input type="text" class="kacha-total-lbl" data-kacha-persist="lblSub" data-default-label="Total" value="Total" />
+          <span id="kachaSubtotal">0.00</span>
+        </div>
+
+        <div class="kacha-total-row">
+          <span style="display: flex; align-items: center; gap: 4px; min-width: 0;">
+            <input type="text" class="kacha-total-lbl" style="width: 8em;" data-kacha-persist="lblDisc" data-default-label="Less: Discount" value="Less: Discount" />
+            (<input type="number" id="kachaDiscountRate" class="kacha-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+          </span>
+          <span id="kachaDiscountAmt">- 0.00</span>
+        </div>
+
+        <div class="kacha-total-row">
+          <span style="display: flex; align-items: center; gap: 4px; min-width: 0;">
+            <input type="text" class="kacha-total-lbl" style="width: 8em;" data-kacha-persist="lblTax" data-default-label="Add: Tax" value="Add: Tax" />
+            (<input type="number" id="kachaTaxRate" class="kacha-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+          </span>
+          <span id="kachaTaxAmt">+ 0.00</span>
+        </div>
+
+        <div class="kacha-total-row grand">
+          <input type="text" class="kacha-total-lbl" style="width: 9em; font-size: inherit; font-weight: 900;" data-kacha-persist="lblGrand" data-default-label="GRAND TOTAL" value="GRAND TOTAL" />
+          <span id="kachaGrandTotal">0.00</span>
+        </div>
+      </div>
+
+      <!-- Amount in Words -->
+      <div class="kacha-words removable-section" data-kacha-sec="k-words" data-sec-name="Amount in Words">
+        <button type="button" class="section-remove-btn no-print" title="Remove Amount in Words">&times;</button>
+        <span><strong>Amount in Words:</strong> <span id="kachaWords">Rupees Zero Only</span></span>
+      </div>
+
+      <div class="kacha-rule"></div>
+
+      <!-- Payment + Signature -->
+      <div class="kacha-footer removable-section" data-kacha-sec="k-footer" data-sec-name="Payment &amp; Signature">
+        <button type="button" class="section-remove-btn no-print" title="Remove Payment & Signature">&times;</button>
+
+        <div class="kacha-pay">
+          <input type="text" class="kacha-lbl" data-kacha-persist="lblPay" data-default-label="Payment:" value="Payment:" />
+          <input type="text" class="kacha-val" data-kacha-persist="payMode" placeholder="Cash / UPI / Due" />
+        </div>
+
+        <div class="kacha-sign">
+          <div class="line">
+            <input type="text" data-kacha-persist="signLabel" data-default-label="Authorised Signatory" value="Authorised Signatory" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <script>
+    const INV_STORAGE_KEY = "clean_invoice_template_v5";
+    const RCP_STORAGE_KEY = "clean_cashmemo_template_v5";
+    const KACHA_STORAGE_KEY = "clean_kacha_template_v1";
+
+    /* -------------------- TAB SWITCHING -------------------- */
+    const tabInvoice = document.getElementById("tabInvoice");
+    const tabReceipt = document.getElementById("tabReceipt");
+    const tabKacha = document.getElementById("tabKacha");
+
+    const invoiceView = document.getElementById("invoiceView");
+    const receiptView = document.getElementById("receiptView");
+    const kachaView = document.getElementById("kachaView");
+
+    const invoiceToolbar = document.getElementById("invoiceToolbar");
+    const receiptToolbar = document.getElementById("receiptToolbar");
+    const kachaToolbar = document.getElementById("kachaToolbar");
+
+    const invRestoreTray = document.getElementById("invRestoreTray");
+    const rcpRestoreTray = document.getElementById("rcpRestoreTray");
+    const kachaRestoreTray = document.getElementById("kachaRestoreTray");
+
+    const dynamicPageRule = document.getElementById("dynamicPageRule");
+
+    function switchTab(mode) {
+      document.body.className = "mode-" + mode;
+
+      const tabs = { invoice: tabInvoice, receipt: tabReceipt, kacha: tabKacha };
+      Object.keys(tabs).forEach(function (m) {
+        const btn = tabs[m];
+        const active = m === mode;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+
+      invoiceView.style.display = mode === "invoice" ? "flex" : "none";
+      invoiceToolbar.style.display = mode === "invoice" ? "flex" : "none";
+      receiptView.style.display = mode === "receipt" ? "flex" : "none";
+      receiptToolbar.style.display = mode === "receipt" ? "flex" : "none";
+      kachaView.style.display = mode === "kacha" ? "flex" : "none";
+      kachaToolbar.style.display = mode === "kacha" ? "flex" : "none";
+
+      invRestoreTray.style.display = "none";
+      rcpRestoreTray.style.display = "none";
+      kachaRestoreTray.style.display = "none";
+
+      if (mode === "invoice") {
+        updateInvRestoreTray();
+        dynamicPageRule.textContent = "@page { size: A4 portrait; margin: 0; }";
+      } else if (mode === "receipt") {
+        updateRcpRestoreTray();
+        updateReceiptPageRule();
+      } else {
+        updateKachaRestoreTray();
+        updateKachaPageRule();
+      }
+    }
+
+    tabInvoice.addEventListener("click", function () { switchTab("invoice"); });
+    tabReceipt.addEventListener("click", function () { switchTab("receipt"); });
+    tabKacha.addEventListener("click", function () { switchTab("kacha"); });
+
+    /* -------------------- SHARED HELPERS -------------------- */
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatMoney(amount, symbol) {
+      const num = Number(amount || 0);
+      const formatted = num.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return symbol + " " + formatted;
+    }
+
+    /* ---------- Amount in words (Indian numbering system) ---------- */
+    const ONES_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+      "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+    const TENS_WORDS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+    function twoDigitWords(n) {
+      if (n < 20) return ONES_WORDS[n];
+      const t = Math.floor(n / 10);
+      const o = n % 10;
+      return TENS_WORDS[t] + (o ? " " + ONES_WORDS[o] : "");
+    }
+
+    function threeDigitWords(n) {
+      const h = Math.floor(n / 100);
+      const r = n % 100;
+      let out = "";
+      if (h) out += ONES_WORDS[h] + " Hundred";
+      if (r) out += (out ? " " : "") + twoDigitWords(r);
+      return out;
+    }
+
+    function integerToWordsIndian(num) {
+      let n = Math.floor(Math.abs(Number(num) || 0));
+      if (n === 0) return "Zero";
+      const crore = Math.floor(n / 10000000); n %= 10000000;
+      const lakh = Math.floor(n / 100000); n %= 100000;
+      const thousand = Math.floor(n / 1000); n %= 1000;
+      const rest = n;
+      const parts = [];
+      if (crore) parts.push(integerToWordsIndian(crore) + " Crore");
+      if (lakh) parts.push(twoDigitWords(lakh) + " Lakh");
+      if (thousand) parts.push(threeDigitWords(thousand) + " Thousand");
+      if (rest) parts.push(threeDigitWords(rest));
+      return parts.join(" ");
+    }
+
+    function amountInWords(amount, symbol) {
+      const currencyNames = {
+        "₹": ["Rupees", "Paise"],
+        "$": ["Dollars", "Cents"],
+        "€": ["Euros", "Cents"],
+        "£": ["Pounds", "Pence"]
+      };
+      const names = currencyNames[symbol] || ["", ""];
+      const mainUnit = names[0];
+      const subUnit = names[1];
+
+      const total = Math.round(Math.abs(Number(amount) || 0) * 100);
+      const whole = Math.floor(total / 100);
+      const frac = total % 100;
+
+      let out = (mainUnit + " " + integerToWordsIndian(whole)).trim();
+      if (frac) out += " and " + twoDigitWords(frac) + " " + subUnit;
+      return (out + " Only").replace(/\s+/g, " ").trim();
+    }
+
+    /* =========================================================
+       INVOICE LOGIC
+       ========================================================= */
+    let invItems = [{ desc: "", qty: "", price: "" }];
+    let invHiddenSections = new Set();
+    let invScale = 1.2;
+
+    const invItemsBody = document.getElementById("invItemsBody");
+    const invCurrency = document.getElementById("invCurrency");
+    const invDiscountRate = document.getElementById("invDiscountRate");
+    const invTaxRate = document.getElementById("invTaxRate");
+    const invRestoreButtons = document.getElementById("invRestoreButtons");
+    const invFontDisplay = document.getElementById("invFontDisplay");
+
+    function applyInvScale() {
+      document.documentElement.style.setProperty("--inv-scale", invScale.toFixed(2));
+      invFontDisplay.textContent = Math.round(invScale * 100) + "%";
+    }
+
+    document.getElementById("invFontInc").addEventListener("click", function () {
+      invScale = Math.min(1.45, +(invScale + 0.05).toFixed(2));
+      applyInvScale();
+      saveInvoiceState();
+    });
+
+    document.getElementById("invFontDec").addEventListener("click", function () {
+      invScale = Math.max(0.75, +(invScale - 0.05).toFixed(2));
+      applyInvScale();
+      saveInvoiceState();
+    });
+
+    function updateInvRestoreTray() {
+      invRestoreButtons.innerHTML = "";
+      if (invHiddenSections.size === 0) {
+        invRestoreTray.classList.remove("has-items");
+        invRestoreTray.style.display = "none";
+        return;
+      }
+      invRestoreTray.classList.add("has-items");
+      if (document.body.classList.contains("mode-invoice")) {
+        invRestoreTray.style.display = "flex";
+      }
+      invHiddenSections.forEach(function (secId) {
+        const el = document.querySelector('[data-inv-sec="' + secId + '"]');
+        if (!el) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "restore-pill";
+        btn.textContent = "+ Restore " + el.dataset.secName;
+        btn.addEventListener("click", function () {
+          invHiddenSections.delete(secId);
+          el.classList.remove("section-hidden");
+          updateInvRestoreTray();
+          saveInvoiceState();
+        });
+        invRestoreButtons.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll("[data-inv-sec] > .section-remove-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const section = btn.parentElement;
+        const secId = section.dataset.invSec;
+        section.classList.add("section-hidden");
+        invHiddenSections.add(secId);
+        updateInvRestoreTray();
+        saveInvoiceState();
+      });
+    });
+
+    function renderInvRows() {
+      invItemsBody.innerHTML = "";
+      const sym = invCurrency.value;
+      invItems.forEach(function (item, idx) {
+        const qty = parseFloat(item.qty) || 0;
+        const price = parseFloat(item.price) || 0;
+        const amt = qty * price;
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td class="center">' + (idx + 1) + "</td>" +
+          '<td><input type="text" value="' + escapeHtml(item.desc) + '" data-idx="' + idx + '" data-field="desc" placeholder="Item or service" /></td>' +
+          '<td class="num"><input type="number" class="num-input" value="' + escapeHtml(item.qty) + '" min="0" step="any" data-idx="' + idx + '" data-field="qty" placeholder="0" /></td>' +
+          '<td class="num"><input type="number" class="num-input" value="' + escapeHtml(item.price) + '" min="0" step="any" data-idx="' + idx + '" data-field="price" placeholder="0.00" /></td>' +
+          '<td class="num line-total" id="invRowTotal-' + idx + '">' + formatMoney(amt, sym) + "</td>" +
+          '<td class="center no-print"><button type="button" class="row-remove-btn" data-remove="' + idx + '" title="Remove row">&times;</button></td>';
+        invItemsBody.appendChild(tr);
+      });
+      calcInvTotals();
+    }
+
+    function calcInvTotals() {
+      const sym = invCurrency.value;
+      let subtotal = 0;
+      invItems.forEach(function (item, idx) {
+        const amt = (parseFloat(item.qty) || 0) * (parseFloat(item.price) || 0);
+        subtotal += amt;
+        const cell = document.getElementById("invRowTotal-" + idx);
+        if (cell) cell.textContent = formatMoney(amt, sym);
+      });
+
+      const discPct = Math.max(0, parseFloat(invDiscountRate.value) || 0);
+      const taxPct = Math.max(0, parseFloat(invTaxRate.value) || 0);
+
+      const discAmt = subtotal * (discPct / 100);
+      const taxable = Math.max(0, subtotal - discAmt);
+      const taxAmt = taxable * (taxPct / 100);
+      const grand = taxable + taxAmt;
+
+      document.getElementById("invSubtotal").textContent = formatMoney(subtotal, sym);
+      document.getElementById("invDiscountAmt").textContent = "- " + formatMoney(discAmt, sym);
+      document.getElementById("invTaxAmt").textContent = "+ " + formatMoney(taxAmt, sym);
+      document.getElementById("invGrandTotal").textContent = formatMoney(grand, sym);
+
+      saveInvoiceState();
+    }
+
+    function addInvRow() {
+      invItems.push({ desc: "", qty: "", price: "" });
+      renderInvRows();
+      const inputs = invItemsBody.querySelectorAll('input[data-field="desc"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }
+
+    function saveInvoiceState() {
+      const fields = {};
+      document.querySelectorAll("[data-inv-persist]").forEach(function (el) {
+        fields[el.dataset.invPersist] = el.value;
+      });
+      const payload = {
+        currency: invCurrency.value,
+        scale: invScale,
+        discount: invDiscountRate.value,
+        tax: invTaxRate.value,
+        fields: fields,
+        items: invItems,
+        hidden: Array.from(invHiddenSections)
+      };
+      localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadInvoiceState() {
+      const raw = localStorage.getItem(INV_STORAGE_KEY);
+      if (!raw) {
+        applyInvScale();
+        renderInvRows();
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        if (data.currency) invCurrency.value = data.currency;
+        if (data.scale) invScale = Number(data.scale) || 1.2;
+        applyInvScale();
+        if (data.discount !== undefined) invDiscountRate.value = data.discount;
+        if (data.tax !== undefined) invTaxRate.value = data.tax;
+        if (data.fields) {
+          Object.keys(data.fields).forEach(function (k) {
+            const el = document.querySelector('[data-inv-persist="' + k + '"]');
+            if (el) el.value = data.fields[k];
+          });
+        }
+        if (Array.isArray(data.hidden)) {
+          invHiddenSections = new Set(data.hidden);
+          invHiddenSections.forEach(function (secId) {
+            const el = document.querySelector('[data-inv-sec="' + secId + '"]');
+            if (el) el.classList.add("section-hidden");
+          });
+          updateInvRestoreTray();
+        }
+        invItems = Array.isArray(data.items) && data.items.length
+          ? data.items
+          : [{ desc: "", qty: "", price: "" }];
+        renderInvRows();
+      } catch (err) {
+        applyInvScale();
+        renderInvRows();
+      }
+    }
+
+    invItemsBody.addEventListener("input", function (e) {
+      const idx = e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      if (idx !== undefined && field) {
+        invItems[idx][field] = e.target.value;
+        calcInvTotals();
+      }
+    });
+
+    invItemsBody.addEventListener("click", function (e) {
+      const idx = e.target.dataset.remove;
+      if (idx !== undefined) {
+        if (invItems.length > 1) {
+          invItems.splice(Number(idx), 1);
+        } else {
+          invItems[0] = { desc: "", qty: "", price: "" };
+        }
+        renderInvRows();
+      }
+    });
+
+    document.querySelectorAll("[data-inv-persist]").forEach(function (el) {
+      el.addEventListener("input", saveInvoiceState);
+    });
+
+    invCurrency.addEventListener("change", renderInvRows);
+    invDiscountRate.addEventListener("input", calcInvTotals);
+    invTaxRate.addEventListener("input", calcInvTotals);
+    document.getElementById("invAddRowTop").addEventListener("click", addInvRow);
+    document.getElementById("invAddRowInline").addEventListener("click", addInvRow);
+
+    document.getElementById("invResetBtn").addEventListener("click", function () {
+      if (confirm("Clear all entered values and restore default labels & sections on the Invoice?")) {
+        localStorage.removeItem(INV_STORAGE_KEY);
+        document.querySelectorAll("[data-inv-persist]").forEach(function (el) {
+          el.value = el.dataset.defaultLabel !== undefined ? el.dataset.defaultLabel : "";
+        });
+        invDiscountRate.value = "";
+        invTaxRate.value = "";
+        invScale = 1.2;
+        applyInvScale();
+        invHiddenSections.clear();
+        document.querySelectorAll("[data-inv-sec]").forEach(function (el) {
+          el.classList.remove("section-hidden");
+        });
+        updateInvRestoreTray();
+        invItems = [{ desc: "", qty: "", price: "" }];
+        renderInvRows();
+      }
+    });
+
+    /* =========================================================
+       RECEIPT LOGIC
+       ========================================================= */
+    let rcpItems = [{ desc: "", qty: "", price: "" }];
+    let rcpHiddenSections = new Set();
+    let rcpScale = 1.2;
+
+    const rcpItemsBody = document.getElementById("rcpItemsBody");
+    const rcpWidth = document.getElementById("rcpWidth");
+    const rcpCurrency = document.getElementById("rcpCurrency");
+    const receiptSheet = document.getElementById("receiptSheet");
+    const rcpDiscountRate = document.getElementById("rcpDiscountRate");
+    const rcpTaxRate = document.getElementById("rcpTaxRate");
+    const rcpRestoreButtons = document.getElementById("rcpRestoreButtons");
+    const rcpFontDisplay = document.getElementById("rcpFontDisplay");
+
+    function applyRcpScale() {
+      document.documentElement.style.setProperty("--rcp-scale", rcpScale.toFixed(2));
+      rcpFontDisplay.textContent = Math.round(rcpScale * 100) + "%";
+    }
+
+    document.getElementById("rcpFontInc").addEventListener("click", function () {
+      rcpScale = Math.min(1.5, +(rcpScale + 0.05).toFixed(2));
+      applyRcpScale();
+      saveReceiptState();
+    });
+
+    document.getElementById("rcpFontDec").addEventListener("click", function () {
+      rcpScale = Math.max(0.75, +(rcpScale - 0.05).toFixed(2));
+      applyRcpScale();
+      saveReceiptState();
+    });
+
+    function updateRcpRestoreTray() {
+      rcpRestoreButtons.innerHTML = "";
+      if (rcpHiddenSections.size === 0) {
+        rcpRestoreTray.classList.remove("has-items");
+        rcpRestoreTray.style.display = "none";
+        return;
+      }
+      rcpRestoreTray.classList.add("has-items");
+      if (document.body.classList.contains("mode-receipt")) {
+        rcpRestoreTray.style.display = "flex";
+      }
+      rcpHiddenSections.forEach(function (secId) {
+        const el = document.querySelector('[data-rcp-sec="' + secId + '"]');
+        if (!el) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "restore-pill";
+        btn.textContent = "+ Restore " + el.dataset.secName;
+        btn.addEventListener("click", function () {
+          rcpHiddenSections.delete(secId);
+          el.classList.remove("section-hidden");
+          updateRcpRestoreTray();
+          saveReceiptState();
+        });
+        rcpRestoreButtons.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll("[data-rcp-sec] > .section-remove-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const section = btn.parentElement;
+        const secId = section.dataset.rcpSec;
+        section.classList.add("section-hidden");
+        rcpHiddenSections.add(secId);
+        updateRcpRestoreTray();
+        saveReceiptState();
+      });
+    });
+
+    function updateReceiptPageRule() {
+      const w = rcpWidth.value;
+      receiptSheet.classList.remove("width-100", "width-115", "width-148");
+      receiptSheet.classList.add("width-" + w);
+      if (document.body.classList.contains("mode-receipt")) {
+        dynamicPageRule.textContent = "@page { size: " + w + "mm auto; margin: 0; }";
+      }
+    }
+
+    function renderRcpRows() {
+      rcpItemsBody.innerHTML = "";
+      const sym = rcpCurrency.value;
+      rcpItems.forEach(function (item, idx) {
+        const amt = (parseFloat(item.qty) || 0) * (parseFloat(item.price) || 0);
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td><input type="text" value="' + escapeHtml(item.desc) + '" data-ridx="' + idx + '" data-rfield="desc" placeholder="Item" /></td>' +
+          '<td class="num"><input type="number" class="num-input" value="' + escapeHtml(item.qty) + '" min="0" step="any" data-ridx="' + idx + '" data-rfield="qty" placeholder="0" /></td>' +
+          '<td class="num"><input type="number" class="num-input" value="' + escapeHtml(item.price) + '" min="0" step="any" data-ridx="' + idx + '" data-rfield="price" placeholder="0" /></td>' +
+          '<td class="num rcp-line-amt" id="rcpRowTotal-' + idx + '">' + formatMoney(amt, sym) + "</td>" +
+          '<td class="no-print" style="text-align: center;"><button type="button" class="row-remove-btn" data-rremove="' + idx + '" title="Remove item">&times;</button></td>';
+        rcpItemsBody.appendChild(tr);
+      });
+      calcRcpTotals();
+    }
+
+    function calcRcpTotals() {
+      const sym = rcpCurrency.value;
+      let subtotal = 0;
+      rcpItems.forEach(function (item, idx) {
+        const amt = (parseFloat(item.qty) || 0) * (parseFloat(item.price) || 0);
+        subtotal += amt;
+        const cell = document.getElementById("rcpRowTotal-" + idx);
+        if (cell) cell.textContent = formatMoney(amt, sym);
+      });
+
+      const discPct = Math.max(0, parseFloat(rcpDiscountRate.value) || 0);
+      const taxPct = Math.max(0, parseFloat(rcpTaxRate.value) || 0);
+
+      const discAmt = subtotal * (discPct / 100);
+      const taxable = Math.max(0, subtotal - discAmt);
+      const taxAmt = taxable * (taxPct / 100);
+      const grand = taxable + taxAmt;
+
+      document.getElementById("rcpSubtotal").textContent = formatMoney(subtotal, sym);
+      document.getElementById("rcpDiscountAmt").textContent = "- " + formatMoney(discAmt, sym);
+      document.getElementById("rcpTaxAmt").textContent = "+ " + formatMoney(taxAmt, sym);
+      document.getElementById("rcpGrandTotal").textContent = formatMoney(grand, sym);
+
+      saveReceiptState();
+    }
+
+    function addRcpRow() {
+      rcpItems.push({ desc: "", qty: "", price: "" });
+      renderRcpRows();
+      const inputs = rcpItemsBody.querySelectorAll('input[data-rfield="desc"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }
+
+    function saveReceiptState() {
+      const fields = {};
+      document.querySelectorAll("[data-rcp-persist]").forEach(function (el) {
+        fields[el.dataset.rcpPersist] = el.value;
+      });
+      const payload = {
+        width: rcpWidth.value,
+        currency: rcpCurrency.value,
+        scale: rcpScale,
+        discount: rcpDiscountRate.value,
+        tax: rcpTaxRate.value,
+        fields: fields,
+        items: rcpItems,
+        hidden: Array.from(rcpHiddenSections)
+      };
+      localStorage.setItem(RCP_STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadReceiptState() {
+      const raw = localStorage.getItem(RCP_STORAGE_KEY);
+      if (!raw) {
+        applyRcpScale();
+        renderRcpRows();
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        if (data.width) rcpWidth.value = data.width;
+        if (data.currency) rcpCurrency.value = data.currency;
+        if (data.scale) rcpScale = Number(data.scale) || 1.2;
+        applyRcpScale();
+        if (data.discount !== undefined) rcpDiscountRate.value = data.discount;
+        if (data.tax !== undefined) rcpTaxRate.value = data.tax;
+        if (data.fields) {
+          Object.keys(data.fields).forEach(function (k) {
+            const el = document.querySelector('[data-rcp-persist="' + k + '"]');
+            if (el) el.value = data.fields[k];
+          });
+        }
+        if (Array.isArray(data.hidden)) {
+          rcpHiddenSections = new Set(data.hidden);
+          rcpHiddenSections.forEach(function (secId) {
+            const el = document.querySelector('[data-rcp-sec="' + secId + '"]');
+            if (el) el.classList.add("section-hidden");
+          });
+          updateRcpRestoreTray();
+        }
+        rcpItems = Array.isArray(data.items) && data.items.length
+          ? data.items
+          : [{ desc: "", qty: "", price: "" }];
+        updateReceiptPageRule();
+        renderRcpRows();
+      } catch (err) {
+        applyRcpScale();
+        renderRcpRows();
+      }
+    }
+
+    rcpItemsBody.addEventListener("input", function (e) {
+      const idx = e.target.dataset.ridx;
+      const field = e.target.dataset.rfield;
+      if (idx !== undefined && field) {
+        rcpItems[idx][field] = e.target.value;
+        calcRcpTotals();
+      }
+    });
+
+    rcpItemsBody.addEventListener("click", function (e) {
+      const idx = e.target.dataset.rremove;
+      if (idx !== undefined) {
+        if (rcpItems.length > 1) {
+          rcpItems.splice(Number(idx), 1);
+        } else {
+          rcpItems[0] = { desc: "", qty: "", price: "" };
+        }
+        renderRcpRows();
+      }
+    });
+
+    document.querySelectorAll("[data-rcp-persist]").forEach(function (el) {
+      el.addEventListener("input", saveReceiptState);
+    });
+
+    rcpWidth.addEventListener("change", function () {
+      updateReceiptPageRule();
+      saveReceiptState();
+    });
+    rcpCurrency.addEventListener("change", renderRcpRows);
+    rcpDiscountRate.addEventListener("input", calcRcpTotals);
+    rcpTaxRate.addEventListener("input", calcRcpTotals);
+    document.getElementById("rcpAddRowTop").addEventListener("click", addRcpRow);
+    document.getElementById("rcpAddRowInline").addEventListener("click", addRcpRow);
+
+    document.getElementById("rcpResetBtn").addEventListener("click", function () {
+      if (confirm("Clear all entered values and restore default labels & fields on the Receipt?")) {
+        localStorage.removeItem(RCP_STORAGE_KEY);
+        document.querySelectorAll("[data-rcp-persist]").forEach(function (el) {
+          el.value = el.dataset.defaultLabel !== undefined ? el.dataset.defaultLabel : "";
+        });
+        rcpDiscountRate.value = "";
+        rcpTaxRate.value = "";
+        rcpScale = 1.2;
+        applyRcpScale();
+        rcpHiddenSections.clear();
+        document.querySelectorAll("[data-rcp-sec]").forEach(function (el) {
+          el.classList.remove("section-hidden");
+        });
+        updateRcpRestoreTray();
+        rcpItems = [{ desc: "", qty: "", price: "" }];
+        renderRcpRows();
+      }
+    });
+
+    /* =========================================================
+       CASH MEMO LOGIC
+       ========================================================= */
+    let kachaItems = [{ desc: "", qty: "", price: "" }];
+    let kachaHiddenSections = new Set();
+    let kachaScale = 1.2;
+
+    const kachaItemsBody = document.getElementById("kachaItemsBody");
+    const kachaWidth = document.getElementById("kachaWidth");
+    const kachaCurrency = document.getElementById("kachaCurrency");
+    const kachaSheet = document.getElementById("kachaSheet");
+    const kachaDiscountRate = document.getElementById("kachaDiscountRate");
+    const kachaTaxRate = document.getElementById("kachaTaxRate");
+    const kachaRestoreButtons = document.getElementById("kachaRestoreButtons");
+    const kachaFontDisplay = document.getElementById("kachaFontDisplay");
+
+    function applyKachaScale() {
+      document.documentElement.style.setProperty("--kacha-scale", kachaScale.toFixed(2));
+      kachaFontDisplay.textContent = Math.round(kachaScale * 100) + "%";
+    }
+
+    document.getElementById("kachaFontInc").addEventListener("click", function () {
+      kachaScale = Math.min(1.5, +(kachaScale + 0.05).toFixed(2));
+      applyKachaScale();
+      saveKachaState();
+    });
+
+    document.getElementById("kachaFontDec").addEventListener("click", function () {
+      kachaScale = Math.max(0.75, +(kachaScale - 0.05).toFixed(2));
+      applyKachaScale();
+      saveKachaState();
+    });
+
+    function updateKachaRestoreTray() {
+      kachaRestoreButtons.innerHTML = "";
+      if (kachaHiddenSections.size === 0) {
+        kachaRestoreTray.classList.remove("has-items");
+        kachaRestoreTray.style.display = "none";
+        return;
+      }
+      kachaRestoreTray.classList.add("has-items");
+      if (document.body.classList.contains("mode-kacha")) {
+        kachaRestoreTray.style.display = "flex";
+      }
+      kachaHiddenSections.forEach(function (secId) {
+        const el = document.querySelector('[data-kacha-sec="' + secId + '"]');
+        if (!el) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "restore-pill";
+        btn.textContent = "+ Restore " + el.dataset.secName;
+        btn.addEventListener("click", function () {
+          kachaHiddenSections.delete(secId);
+          el.classList.remove("section-hidden");
+          updateKachaRestoreTray();
+          saveKachaState();
+        });
+        kachaRestoreButtons.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll("[data-kacha-sec] > .section-remove-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const section = btn.parentElement;
+        const secId = section.dataset.kachaSec;
+        section.classList.add("section-hidden");
+        kachaHiddenSections.add(secId);
+        updateKachaRestoreTray();
+        saveKachaState();
+      });
+    });
+
+    function updateKachaPageRule() {
+      const w = kachaWidth.value;
+      kachaSheet.classList.remove("kacha-w-100", "kacha-w-115", "kacha-w-148");
+      kachaSheet.classList.add("kacha-w-" + w);
+      if (document.body.classList.contains("mode-kacha")) {
+        dynamicPageRule.textContent = "@page { size: " + w + "mm auto; margin: 0; }";
+      }
+    }
+
+    function renderKachaRows() {
+      kachaItemsBody.innerHTML = "";
+      const sym = kachaCurrency.value;
+      kachaItems.forEach(function (item, idx) {
+        const amt = (parseFloat(item.qty) || 0) * (parseFloat(item.price) || 0);
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td class="center">' + (idx + 1) + "</td>" +
+          '<td><input type="text" value="' + escapeHtml(item.desc) + '" data-kidx="' + idx + '" data-kfield="desc" placeholder="Item / particulars" /></td>' +
+          '<td class="num"><input type="number" class="num-input" value="' + escapeHtml(item.qty) + '" min="0" step="any" data-kidx="' + idx + '" data-kfield="qty" placeholder="0" /></td>' +
+          '<td class="num"><input type="number" class="num-input" value="' + escapeHtml(item.price) + '" min="0" step="any" data-kidx="' + idx + '" data-kfield="price" placeholder="0.00" /></td>' +
+          '<td class="num kacha-line-amt" id="kachaRowTotal-' + idx + '">' + formatMoney(amt, sym) + "</td>" +
+          '<td class="center no-print"><button type="button" class="row-remove-btn" data-kremove="' + idx + '" title="Remove row">&times;</button></td>';
+        kachaItemsBody.appendChild(tr);
+      });
+      calcKachaTotals();
+    }
+
+    function calcKachaTotals() {
+      const sym = kachaCurrency.value;
+      let subtotal = 0;
+      kachaItems.forEach(function (item, idx) {
+        const amt = (parseFloat(item.qty) || 0) * (parseFloat(item.price) || 0);
+        subtotal += amt;
+        const cell = document.getElementById("kachaRowTotal-" + idx);
+        if (cell) cell.textContent = formatMoney(amt, sym);
+      });
+
+      const discPct = Math.max(0, parseFloat(kachaDiscountRate.value) || 0);
+      const taxPct = Math.max(0, parseFloat(kachaTaxRate.value) || 0);
+
+      const discAmt = subtotal * (discPct / 100);
+      const taxable = Math.max(0, subtotal - discAmt);
+      const taxAmt = taxable * (taxPct / 100);
+      const grand = taxable + taxAmt;
+
+      document.getElementById("kachaSubtotal").textContent = formatMoney(subtotal, sym);
+      document.getElementById("kachaDiscountAmt").textContent = "- " + formatMoney(discAmt, sym);
+      document.getElementById("kachaTaxAmt").textContent = "+ " + formatMoney(taxAmt, sym);
+      document.getElementById("kachaGrandTotal").textContent = formatMoney(grand, sym);
+      document.getElementById("kachaWords").textContent = amountInWords(grand, sym);
+
+      saveKachaState();
+    }
+
+    function addKachaRow() {
+      kachaItems.push({ desc: "", qty: "", price: "" });
+      renderKachaRows();
+      const inputs = kachaItemsBody.querySelectorAll('input[data-kfield="desc"]');
+      if (inputs.length) inputs[inputs.length - 1].focus();
+    }
+
+    function saveKachaState() {
+      const fields = {};
+      document.querySelectorAll("[data-kacha-persist]").forEach(function (el) {
+        fields[el.dataset.kachaPersist] = el.value;
+      });
+      const payload = {
+        width: kachaWidth.value,
+        currency: kachaCurrency.value,
+        scale: kachaScale,
+        discount: kachaDiscountRate.value,
+        tax: kachaTaxRate.value,
+        fields: fields,
+        items: kachaItems,
+        hidden: Array.from(kachaHiddenSections)
+      };
+      localStorage.setItem(KACHA_STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function loadKachaState() {
+      const raw = localStorage.getItem(KACHA_STORAGE_KEY);
+      if (!raw) {
+        applyKachaScale();
+        renderKachaRows();
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        if (data.width) kachaWidth.value = data.width;
+        if (data.currency) kachaCurrency.value = data.currency;
+        if (data.scale) kachaScale = Number(data.scale) || 1.2;
+        applyKachaScale();
+        if (data.discount !== undefined) kachaDiscountRate.value = data.discount;
+        if (data.tax !== undefined) kachaTaxRate.value = data.tax;
+        if (data.fields) {
+          Object.keys(data.fields).forEach(function (k) {
+            const el = document.querySelector('[data-kacha-persist="' + k + '"]');
+            if (el) el.value = data.fields[k];
+          });
+        }
+        if (Array.isArray(data.hidden)) {
+          kachaHiddenSections = new Set(data.hidden);
+          kachaHiddenSections.forEach(function (secId) {
+            const el = document.querySelector('[data-kacha-sec="' + secId + '"]');
+            if (el) el.classList.add("section-hidden");
+          });
+          updateKachaRestoreTray();
+        }
+        kachaItems = Array.isArray(data.items) && data.items.length
+          ? data.items
+          : [{ desc: "", qty: "", price: "" }];
+        updateKachaPageRule();
+        renderKachaRows();
+      } catch (err) {
+        applyKachaScale();
+        renderKachaRows();
+      }
+    }
+
+    kachaItemsBody.addEventListener("input", function (e) {
+      const idx = e.target.dataset.kidx;
+      const field = e.target.dataset.kfield;
+      if (idx !== undefined && field) {
+        kachaItems[idx][field] = e.target.value;
+        calcKachaTotals();
+      }
+    });
+
+    kachaItemsBody.addEventListener("click", function (e) {
+      const idx = e.target.dataset.kremove;
+      if (idx !== undefined) {
+        if (kachaItems.length > 1) {
+          kachaItems.splice(Number(idx), 1);
+        } else {
+          kachaItems[0] = { desc: "", qty: "", price: "" };
+        }
+        renderKachaRows();
+      }
+    });
+
+    document.querySelectorAll("[data-kacha-persist]").forEach(function (el) {
+      el.addEventListener("input", saveKachaState);
+    });
+
+    kachaWidth.addEventListener("change", function () {
+      updateKachaPageRule();
+      saveKachaState();
+    });
+    kachaCurrency.addEventListener("change", renderKachaRows);
+    kachaDiscountRate.addEventListener("input", calcKachaTotals);
+    kachaTaxRate.addEventListener("input", calcKachaTotals);
+    document.getElementById("kachaAddRowTop").addEventListener("click", addKachaRow);
+    document.getElementById("kachaAddRowInline").addEventListener("click", addKachaRow);
+
+    document.getElementById("kachaResetBtn").addEventListener("click", function () {
+      if (confirm("Clear all entered values and restore default labels & fields on the Cash Memo?")) {
+        localStorage.removeItem(KACHA_STORAGE_KEY);
+        document.querySelectorAll("[data-kacha-persist]").forEach(function (el) {
+          el.value = el.dataset.defaultLabel !== undefined ? el.dataset.defaultLabel : "";
+        });
+        kachaDiscountRate.value = "";
+        kachaTaxRate.value = "";
+        kachaScale = 1.2;
+        applyKachaScale();
+        kachaHiddenSections.clear();
+        document.querySelectorAll("[data-kacha-sec]").forEach(function (el) {
+          el.classList.remove("section-hidden");
+        });
+        updateKachaRestoreTray();
+        kachaItems = [{ desc: "", qty: "", price: "" }];
+        renderKachaRows();
+      }
+    });
+
+    /* -------------------- INIT -------------------- */
+    loadInvoiceState();
+    loadReceiptState();
+    loadKachaState();
+  </script>
+</body>
+</html>
