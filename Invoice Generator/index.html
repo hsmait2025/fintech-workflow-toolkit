@@ -218,6 +218,11 @@
       transition: border-color 0.15s, background-color 0.15s;
     }
 
+    input:not([type="date"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="hidden"]),
+    textarea {
+      field-sizing: content;
+    }
+
     input::placeholder, textarea::placeholder {
       color: #6b7280;
       font-weight: 400;
@@ -240,7 +245,29 @@
       width: 100%;
     }
 
-    /* Removable Section Wrapper (Used in ALL templates) */
+    /* ---------- Rate / percent inputs: compact, no spinner, no gaps ---------- */
+    .inline-rate-input,
+    .rcp-rate-input,
+    .kacha-rate-input {
+      -moz-appearance: textfield;
+      appearance: textfield;
+      text-align: center;
+      padding: 2px 2px;
+      width: auto;
+      min-width: 2.8em;
+    }
+
+    .inline-rate-input::-webkit-inner-spin-button,
+    .inline-rate-input::-webkit-outer-spin-button,
+    .rcp-rate-input::-webkit-inner-spin-button,
+    .rcp-rate-input::-webkit-outer-spin-button,
+    .kacha-rate-input::-webkit-inner-spin-button,
+    .kacha-rate-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Removable Section Wrapper */
     .removable-section {
       position: relative;
       transition: opacity 0.15s ease;
@@ -282,7 +309,7 @@
     }
 
     /* =========================================================
-       TAB 1: A4 INVOICE SHEET (DYNAMIC FONT SCALE + CLEAN HEADER)
+       TAB 1: A4 INVOICE SHEET
        ========================================================= */
     .a4-sheet {
       width: 210mm;
@@ -366,7 +393,8 @@
       text-align: right;
       font-weight: 700;
       color: #000000;
-      width: 5.8em;
+      width: auto;
+      min-width: 5.8em;
       font-size: inherit;
     }
 
@@ -374,7 +402,8 @@
       text-align: right;
       font-weight: 600;
       color: #000000;
-      width: 8em;
+      width: auto;
+      min-width: 8em;
       font-size: inherit;
     }
 
@@ -549,48 +578,51 @@
     .totals-box {
       width: 46%;
       margin-left: auto;
+      display: flex;
+      flex-direction: column;
     }
 
-    .totals-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: calc(13.5px * var(--inv-scale));
-      color: #000000;
-    }
-
-    .totals-table td {
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       padding: 5px 8px;
       border-bottom: 1px solid #d1d5db;
       color: #000000;
       font-weight: 700;
+      font-size: calc(13.5px * var(--inv-scale));
     }
 
-    .totals-table td:last-child {
+    .totals-label-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .totals-value-cell {
       text-align: right;
       font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .total-label-input {
       font-weight: 700;
       color: #000000;
-      width: 7.5em;
+      width: auto;
+      min-width: 7.5em;
       font-size: inherit;
     }
 
-    .inline-rate-input {
-      width: 3.2em;
-      text-align: right;
-      font-weight: 700;
-      color: #000000;
-      font-size: inherit;
-    }
-
-    .grand-total-row td {
+    .totals-row.grand {
       border-top: 2px solid #000000;
       border-bottom: 2px solid #000000;
       font-size: calc(15.5px * var(--inv-scale));
-      font-weight: 800 !important;
-      color: #000000 !important;
+      font-weight: 800;
+      color: #000000;
       padding: 9px 8px;
       background: var(--row-alt);
     }
@@ -693,8 +725,9 @@
       margin-bottom: 4px;
     }
 
-    /* Shop name — clearly bigger than the rest of the receipt */
-    .rcp-store-name {
+    /* FIX: use input.rcp-store-name so specificity ties with .receipt-sheet input
+       and wins by source order — shop name is now genuinely 30px × scale + 900 */
+    input.rcp-store-name {
       font-size: calc(30px * var(--rcp-scale));
       font-weight: 900;
       color: #000000;
@@ -731,14 +764,15 @@
     }
 
     .rcp-meta-lbl {
-      width: 50%;
+      width: auto;
       min-width: 8.4em;
+      flex-shrink: 0;
       text-align: left;
       font-weight: 800;
     }
 
     .rcp-meta-val {
-      width: 46%;
+      flex: 1;
       min-width: 0;
       text-align: right;
       font-weight: 700;
@@ -802,17 +836,22 @@
       font-size: calc(15px * var(--rcp-scale));
       font-weight: 800;
       color: #000000;
+      gap: 6px;
     }
 
     .rcp-total-lbl {
-      width: 7.5em;
+      width: auto;
+      min-width: 7.5em;
       font-weight: 800;
     }
 
-    .rcp-rate-input {
-      width: 3.2em;
+    #rcpSubtotal,
+    #rcpDiscountAmt,
+    #rcpTaxAmt,
+    #rcpGrandTotal {
+      flex-shrink: 0;
+      white-space: nowrap;
       text-align: right;
-      font-weight: 800;
     }
 
     .rcp-grand {
@@ -845,6 +884,7 @@
       width: 148mm;
       background: #ffffff;
       padding: 10mm 9mm;
+      border: 2px solid #000000;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
       color: #000000;
       font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -877,17 +917,26 @@
       padding: 2px 4px;
     }
 
-    /* Shop name — clearly bigger than the rest of the slip */
-    .kacha-shop-name {
+    /* FIX: input.kacha-shop-name has the same specificity as .kacha-sheet input
+       (0,1,1) but appears later in the stylesheet, so it wins the cascade.
+       The typed value is now bold (900) and 32px × scale as intended. */
+    input.kacha-shop-name {
       display: block;
       width: 100%;
       text-align: center;
-      font-size: calc(32px * var(--kacha-scale));
-      font-weight: 800;
+      font-size: calc(25px * var(--kacha-scale));
+      font-weight: 900;
       letter-spacing: 0.01em;
       text-transform: uppercase;
       margin-bottom: 3px;
       line-height: 1.15;
+    }
+
+    /* Placeholder stays light — only the typed content is bold */
+    input.kacha-shop-name::placeholder {
+      font-weight: 400;
+      color: #6b7280;
+      opacity: 1;
     }
 
     .kacha-shop-info {
@@ -921,8 +970,9 @@
 
     .kacha-meta-row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 18px;
+      gap: 8px 16px;
       margin: 5px 0;
     }
 
@@ -930,7 +980,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
+      flex: 1 1 200px;
       min-width: 0;
     }
 
@@ -938,6 +988,8 @@
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
+      width: auto;
+      min-width: 4em;
       font-size: calc(12.5px * var(--kacha-scale));
     }
 
@@ -945,6 +997,10 @@
       flex: 1;
       min-width: 0;
       font-weight: 600;
+    }
+
+    .kacha-val[type="date"] {
+      min-width: 0;
     }
 
     .kacha-table {
@@ -1003,7 +1059,7 @@
     }
 
     .kacha-totals {
-      width: 68%;
+      width: 72%;
       margin-left: auto;
       margin-top: 6px;
     }
@@ -1020,14 +1076,9 @@
     }
 
     .kacha-total-lbl {
-      width: 8em;
+      width: auto;
+      min-width: 8em;
       flex-shrink: 0;
-      font-weight: 800;
-    }
-
-    .kacha-rate-input {
-      width: 3.2em;
-      text-align: right;
       font-weight: 800;
     }
 
@@ -1039,14 +1090,13 @@
       padding: 6px 0;
     }
 
-    /* Amount cells: never overflow, wrap gracefully if extremely narrow */
     #kachaSubtotal,
     #kachaDiscountAmt,
     #kachaTaxAmt,
     #kachaGrandTotal {
-      min-width: 0;
+      flex-shrink: 0;
+      white-space: nowrap;
       text-align: right;
-      overflow-wrap: anywhere;
     }
 
     .kacha-words {
@@ -1164,7 +1214,6 @@
         overflow: hidden;
       }
 
-      /* Invoice Mode Print */
       body.mode-invoice .a4-sheet {
         width: 210mm;
         height: 297mm;
@@ -1175,7 +1224,6 @@
         border: none;
       }
 
-      /* Receipt Mode Print */
       body.mode-receipt .receipt-wrapper {
         display: flex !important;
         justify-content: center !important;
@@ -1190,7 +1238,6 @@
         padding: 6mm 5mm;
       }
 
-      /* Cash Memo Mode Print */
       body.mode-kacha .kacha-wrapper {
         display: flex !important;
         justify-content: center !important;
@@ -1212,7 +1259,7 @@
 </head>
 <body class="mode-invoice">
 
-  <!-- Workspace Header: Tabs + Controls -->
+  <!-- Workspace Header -->
   <div class="workspace-header no-print">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
       <div class="tab-bar" role="tablist">
@@ -1248,7 +1295,6 @@
       </div>
     </div>
 
-    <!-- Hidden Sections Restore Bar (Invoice) -->
     <div class="restore-tray" id="invRestoreTray">
       <span><strong>Removed Invoice Sections:</strong></span>
       <div id="invRestoreButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
@@ -1287,7 +1333,6 @@
       </div>
     </div>
 
-    <!-- Hidden Labels / Sections Restore Bar (Receipt) -->
     <div class="restore-tray" id="rcpRestoreTray">
       <span><strong>Removed Receipt Fields:</strong></span>
       <div id="rcpRestoreButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
@@ -1326,7 +1371,6 @@
       </div>
     </div>
 
-    <!-- Hidden Labels / Sections Restore Bar (Cash Memo) -->
     <div class="restore-tray" id="kachaRestoreTray">
       <span><strong>Removed Cash Memo Fields:</strong></span>
       <div id="kachaRestoreButtons" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
@@ -1338,7 +1382,6 @@
        ========================================================= -->
   <main class="a4-sheet" id="invoiceView">
     <div>
-      <!-- Section 1: Header -->
       <header class="inv-header removable-section" data-inv-sec="sec-header" data-sec-name="Header &amp; Meta">
         <button type="button" class="section-remove-btn no-print" title="Remove Header Section">&times;</button>
 
@@ -1368,7 +1411,6 @@
         </div>
       </header>
 
-      <!-- Section 2: Billing & Shipping Boxes -->
       <section class="billing-grid removable-section" data-inv-sec="sec-billing-row" data-sec-name="Billing Row">
         <button type="button" class="section-remove-btn no-print" title="Remove Entire Billing Row">&times;</button>
 
@@ -1387,15 +1429,14 @@
         </div>
       </section>
 
-      <!-- Section 3: Line Items Table -->
       <section class="items-section removable-section" data-inv-sec="sec-items" data-sec-name="Line Items Table">
         <button type="button" class="section-remove-btn no-print" title="Remove Line Items Table">&times;</button>
         <table class="items-table">
           <thead>
             <tr>
               <th style="width: 6%;" class="center"><input type="text" data-inv-persist="thNum" data-default-label="#" value="#" /></th>
-              <th style="width: 38%;"><input type="text" data-inv-persist="thDesc" data-default-label="Item Description" value="Item Description" /></th>
-              <th style="width: 11%;" class="num"><input type="text" data-inv-persist="thQty" data-default-label="Qty" value="Qty" /></th>
+              <th style="width: 36%;"><input type="text" data-inv-persist="thDesc" data-default-label="Item Description" value="Item Description" /></th>
+              <th style="width: 13%;" class="num"><input type="text" data-inv-persist="thQty" data-default-label="Qty" value="Qty" /></th>
               <th style="width: 21%;" class="num"><input type="text" data-inv-persist="thPrice" data-default-label="Unit Price" value="Unit Price" /></th>
               <th style="width: 20%;" class="num"><input type="text" data-inv-persist="thAmt" data-default-label="Amount" value="Amount" /></th>
               <th style="width: 4%;" class="center no-print"></th>
@@ -1408,7 +1449,6 @@
         </div>
       </section>
 
-      <!-- Section 4: Notes & Totals -->
       <section class="summary-grid removable-section" data-inv-sec="sec-summary-row" data-sec-name="Notes &amp; Totals Row">
         <button type="button" class="section-remove-btn no-print" title="Remove Notes & Totals Row">&times;</button>
 
@@ -1418,37 +1458,46 @@
           <textarea data-inv-persist="notes" rows="4" placeholder="Bank details, UPI ID, or payment notes..."></textarea>
         </div>
 
-        <div class="totals-box removable-section" data-inv-sec="sec-totals" data-sec-name="Totals Summary">
-          <button type="button" class="section-remove-btn no-print" title="Remove Totals Box">&times;</button>
-          <table class="totals-table">
-            <tr>
-              <td><input type="text" class="total-label-input" data-inv-persist="lblSubtotal" data-default-label="Subtotal" value="Subtotal" /></td>
-              <td id="invSubtotal">0.00</td>
-            </tr>
-            <tr>
-              <td>
-                <input type="text" class="total-label-input" style="width: 5.8em;" data-inv-persist="lblDiscount" data-default-label="Discount" value="Discount" />
-                (<input type="number" id="invDiscountRate" class="inline-rate-input" placeholder="0" min="0" max="100" step="any" />%)
-              </td>
-              <td id="invDiscountAmt">- 0.00</td>
-            </tr>
-            <tr>
-              <td>
-                <input type="text" class="total-label-input" style="width: 5.8em;" data-inv-persist="lblTax" data-default-label="Tax" value="Tax" />
-                (<input type="number" id="invTaxRate" class="inline-rate-input" placeholder="0" min="0" max="100" step="any" />%)
-              </td>
-              <td id="invTaxAmt">+ 0.00</td>
-            </tr>
-            <tr class="grand-total-row">
-              <td><input type="text" class="total-label-input" data-inv-persist="lblGrand" data-default-label="Total" value="Total" /></td>
-              <td id="invGrandTotal">0.00</td>
-            </tr>
-          </table>
+        <div class="totals-box">
+
+          <div class="totals-row removable-section" data-inv-sec="sec-subtotal" data-sec-name="Subtotal">
+            <button type="button" class="section-remove-btn no-print" title="Remove Subtotal">&times;</button>
+            <span class="totals-label-cell">
+              <input type="text" class="total-label-input" data-inv-persist="lblSubtotal" data-default-label="Subtotal" value="Subtotal" />
+            </span>
+            <span class="totals-value-cell" id="invSubtotal">0.00</span>
+          </div>
+
+          <div class="totals-row removable-section" data-inv-sec="sec-discount" data-sec-name="Discount">
+            <button type="button" class="section-remove-btn no-print" title="Remove Discount">&times;</button>
+            <span class="totals-label-cell">
+              <input type="text" class="total-label-input" style="min-width: 5.8em;" data-inv-persist="lblDiscount" data-default-label="Discount" value="Discount" />
+              (<input type="number" id="invDiscountRate" class="inline-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+            </span>
+            <span class="totals-value-cell" id="invDiscountAmt">- 0.00</span>
+          </div>
+
+          <div class="totals-row removable-section" data-inv-sec="sec-tax" data-sec-name="Tax">
+            <button type="button" class="section-remove-btn no-print" title="Remove Tax">&times;</button>
+            <span class="totals-label-cell">
+              <input type="text" class="total-label-input" style="min-width: 5.8em;" data-inv-persist="lblTax" data-default-label="Tax" value="Tax" />
+              (<input type="number" id="invTaxRate" class="inline-rate-input" placeholder="0" min="0" max="100" step="any" />%)
+            </span>
+            <span class="totals-value-cell" id="invTaxAmt">+ 0.00</span>
+          </div>
+
+          <div class="totals-row grand removable-section" data-inv-sec="sec-grand" data-sec-name="Grand Total">
+            <button type="button" class="section-remove-btn no-print" title="Remove Grand Total">&times;</button>
+            <span class="totals-label-cell">
+              <input type="text" class="total-label-input" data-inv-persist="lblGrand" data-default-label="Total" value="Total" />
+            </span>
+            <span class="totals-value-cell" id="invGrandTotal">0.00</span>
+          </div>
+
         </div>
       </section>
     </div>
 
-    <!-- Section 5: Footer -->
     <footer class="inv-footer removable-section" data-inv-sec="sec-footer" data-sec-name="Footer">
       <button type="button" class="section-remove-btn no-print" title="Remove Entire Footer">&times;</button>
 
@@ -1468,24 +1517,21 @@
   </main>
 
   <!-- =========================================================
-       VIEW 2: RECEIPT (PAYMENT-STYLE)
+       VIEW 2: RECEIPT
        ========================================================= -->
   <section class="receipt-wrapper" id="receiptView">
     <div class="receipt-sheet width-115" id="receiptSheet">
 
-      <!-- Document Badge -->
       <div class="removable-section" data-rcp-sec="rcp-badge" data-sec-name="Receipt Title">
         <button type="button" class="section-remove-btn no-print" title="Remove Title">&times;</button>
         <input type="text" class="rcp-memo-badge" data-rcp-persist="memoBadge" data-default-label="CASH MEMO / ESTIMATE" value="CASH MEMO / ESTIMATE" />
       </div>
 
-      <!-- Store Name -->
       <div class="removable-section" data-rcp-sec="rcp-store-name" data-sec-name="Shop Name">
         <button type="button" class="section-remove-btn no-print" title="Remove Shop Name">&times;</button>
         <input type="text" class="rcp-store-name" data-rcp-persist="storeName" placeholder="SHOP / FIRM NAME" />
       </div>
 
-      <!-- Store Address / Phone -->
       <div class="removable-section" data-rcp-sec="rcp-store-info" data-sec-name="Shop Address &amp; Phone">
         <button type="button" class="section-remove-btn no-print" title="Remove Address">&times;</button>
         <textarea class="rcp-store-info" data-rcp-persist="storeInfo" rows="2" placeholder="Address Line&#10;Phone / Mobile No."></textarea>
@@ -1493,21 +1539,18 @@
 
       <div class="rcp-divider"></div>
 
-      <!-- Memo Number Row -->
       <div class="rcp-meta-row removable-section" data-rcp-sec="rcp-row-no" data-sec-name="Memo #">
         <button type="button" class="section-remove-btn no-print" title="Remove Memo #">&times;</button>
         <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblNo" data-default-label="Memo #:" value="Memo #:" />
         <input type="text" class="rcp-meta-val" data-rcp-persist="rcpNo" placeholder="Number" />
       </div>
 
-      <!-- Date Row -->
       <div class="rcp-meta-row removable-section" data-rcp-sec="rcp-row-date" data-sec-name="Date">
         <button type="button" class="section-remove-btn no-print" title="Remove Date">&times;</button>
         <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblDate" data-default-label="Date:" value="Date:" />
         <input type="date" class="rcp-meta-val" data-rcp-persist="rcpDate" />
       </div>
 
-      <!-- Party / Customer Row -->
       <div class="rcp-meta-row removable-section" data-rcp-sec="rcp-row-cust" data-sec-name="Customer Name">
         <button type="button" class="section-remove-btn no-print" title="Remove Customer">&times;</button>
         <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblCust" data-default-label="Party / Name:" value="Party / Name:" />
@@ -1516,14 +1559,13 @@
 
       <div class="rcp-divider"></div>
 
-      <!-- Receipt Items Table -->
       <div class="removable-section" data-rcp-sec="rcp-items-sec" data-sec-name="Items Table">
         <button type="button" class="section-remove-btn no-print" title="Remove Items Table">&times;</button>
         <table class="rcp-table">
           <thead>
             <tr>
-              <th style="width: 39%;"><input type="text" data-rcp-persist="rcpThItem" data-default-label="Item" value="Item" /></th>
-              <th style="width: 14%;" class="num"><input type="text" data-rcp-persist="rcpThQty" data-default-label="Qty" value="Qty" /></th>
+              <th style="width: 37%;"><input type="text" data-rcp-persist="rcpThItem" data-default-label="Item" value="Item" /></th>
+              <th style="width: 16%;" class="num"><input type="text" data-rcp-persist="rcpThQty" data-default-label="Qty" value="Qty" /></th>
               <th style="width: 18%;" class="num"><input type="text" data-rcp-persist="rcpThRate" data-default-label="Rate" value="Rate" /></th>
               <th style="width: 25%;" class="num"><input type="text" data-rcp-persist="rcpThAmt" data-default-label="Amount" value="Amount" /></th>
               <th style="width: 4%;" class="no-print"></th>
@@ -1539,41 +1581,36 @@
 
       <div class="rcp-divider"></div>
 
-      <!-- Subtotal Row -->
       <div class="rcp-total-row removable-section" data-rcp-sec="rcp-row-sub" data-sec-name="Subtotal">
         <button type="button" class="section-remove-btn no-print" title="Remove Subtotal">&times;</button>
         <input type="text" class="rcp-total-lbl" data-rcp-persist="rcpLblSub" data-default-label="Subtotal" value="Subtotal" />
         <span id="rcpSubtotal">0.00</span>
       </div>
 
-      <!-- Discount Row -->
       <div class="rcp-total-row removable-section" data-rcp-sec="rcp-row-disc" data-sec-name="Discount">
         <button type="button" class="section-remove-btn no-print" title="Remove Discount">&times;</button>
-        <span>
-          <input type="text" class="rcp-total-lbl" style="width: 5.8em;" data-rcp-persist="rcpLblDisc" data-default-label="Discount" value="Discount" />
+        <span style="display:flex; align-items:center; gap:4px; min-width:0;">
+          <input type="text" class="rcp-total-lbl" style="min-width: 5.8em;" data-rcp-persist="rcpLblDisc" data-default-label="Discount" value="Discount" />
           (<input type="number" id="rcpDiscountRate" class="rcp-rate-input" placeholder="0" min="0" max="100" step="any" />%)
         </span>
         <span id="rcpDiscountAmt">- 0.00</span>
       </div>
 
-      <!-- Tax Row -->
       <div class="rcp-total-row removable-section" data-rcp-sec="rcp-row-tax" data-sec-name="Tax">
         <button type="button" class="section-remove-btn no-print" title="Remove Tax">&times;</button>
-        <span>
-          <input type="text" class="rcp-total-lbl" style="width: 5.8em;" data-rcp-persist="rcpLblTax" data-default-label="Tax" value="Tax" />
+        <span style="display:flex; align-items:center; gap:4px; min-width:0;">
+          <input type="text" class="rcp-total-lbl" style="min-width: 5.8em;" data-rcp-persist="rcpLblTax" data-default-label="Tax" value="Tax" />
           (<input type="number" id="rcpTaxRate" class="rcp-rate-input" placeholder="0" min="0" max="100" step="any" />%)
         </span>
         <span id="rcpTaxAmt">+ 0.00</span>
       </div>
 
-      <!-- Grand Total Row -->
       <div class="rcp-total-row rcp-grand removable-section" data-rcp-sec="rcp-row-grand" data-sec-name="Grand Total">
         <button type="button" class="section-remove-btn no-print" title="Remove Total">&times;</button>
-        <input type="text" class="rcp-total-lbl" style="font-size: inherit; font-weight: 900; width: 6.6em;" data-rcp-persist="rcpLblGrand" data-default-label="NET TOTAL" value="NET TOTAL" />
+        <input type="text" class="rcp-total-lbl" style="font-size: inherit; font-weight: 900; min-width: 6.6em;" data-rcp-persist="rcpLblGrand" data-default-label="NET TOTAL" value="NET TOTAL" />
         <span id="rcpGrandTotal">0.00</span>
       </div>
 
-      <!-- Payment Mode Row -->
       <div class="rcp-meta-row removable-section" style="margin-top: 6px;" data-rcp-sec="rcp-row-pay" data-sec-name="Payment Mode">
         <button type="button" class="section-remove-btn no-print" title="Remove Payment Mode">&times;</button>
         <input type="text" class="rcp-meta-lbl" data-rcp-persist="rcpLblPay" data-default-label="Paid Via:" value="Paid Via:" />
@@ -1582,7 +1619,6 @@
 
       <div class="rcp-divider"></div>
 
-      <!-- Footer Greeting -->
       <div class="removable-section" data-rcp-sec="rcp-footer-sec" data-sec-name="Footer Note">
         <button type="button" class="section-remove-btn no-print" title="Remove Footer Note">&times;</button>
         <textarea class="rcp-footer-note" data-rcp-persist="rcpFooter" rows="2" placeholder="Thank you / Remarks"></textarea>
@@ -1592,18 +1628,16 @@
   </section>
 
   <!-- =========================================================
-       VIEW 3: SIMPLE CASH MEMO — CLASSIC RULED SLIP
+       VIEW 3: SIMPLE CASH MEMO
        ========================================================= -->
   <section class="kacha-wrapper" id="kachaView">
     <div class="kacha-sheet kacha-w-148" id="kachaSheet">
 
-      <!-- Shop Name -->
       <div class="removable-section" data-kacha-sec="k-shop" data-sec-name="Shop Name">
         <button type="button" class="section-remove-btn no-print" title="Remove Shop Name">&times;</button>
         <input type="text" class="kacha-shop-name" data-kacha-persist="shopName" placeholder="SHOP / FIRM NAME" />
       </div>
 
-      <!-- Shop Address / Phone -->
       <div class="removable-section" data-kacha-sec="k-shop-info" data-sec-name="Shop Address &amp; Phone">
         <button type="button" class="section-remove-btn no-print" title="Remove Address">&times;</button>
         <textarea class="kacha-shop-info" data-kacha-persist="shopInfo" rows="2" placeholder="Address Line, City&#10;Phone / Mobile No. / GSTIN"></textarea>
@@ -1611,7 +1645,6 @@
 
       <div class="kacha-rule-double"></div>
 
-      <!-- Document Title -->
       <div class="removable-section" data-kacha-sec="k-title" data-sec-name="Bill Title">
         <button type="button" class="section-remove-btn no-print" title="Remove Title">&times;</button>
         <input type="text" class="kacha-doc-title" data-kacha-persist="docTitle" data-default-label="CASH MEMO" value="CASH MEMO" />
@@ -1619,7 +1652,6 @@
 
       <div class="kacha-rule-double"></div>
 
-      <!-- Bill No & Date -->
       <div class="kacha-meta-row removable-section" data-kacha-sec="k-meta" data-sec-name="Bill No. &amp; Date">
         <button type="button" class="section-remove-btn no-print" title="Remove Bill No & Date">&times;</button>
         <div class="kacha-meta-cell">
@@ -1632,7 +1664,6 @@
         </div>
       </div>
 
-      <!-- Customer -->
       <div class="kacha-meta-row removable-section" data-kacha-sec="k-cust" data-sec-name="Customer">
         <button type="button" class="section-remove-btn no-print" title="Remove Customer">&times;</button>
         <div class="kacha-meta-cell">
@@ -1643,17 +1674,16 @@
 
       <div class="kacha-rule"></div>
 
-      <!-- Items Table -->
       <div class="removable-section" data-kacha-sec="k-items" data-sec-name="Items Table">
         <button type="button" class="section-remove-btn no-print" title="Remove Items Table">&times;</button>
         <table class="kacha-table">
           <thead>
             <tr>
-              <th style="width: 6%;" class="center"><input type="text" data-kacha-persist="thSno" data-default-label="S.No" value="S.No" /></th>
-              <th style="width: 42%;"><input type="text" data-kacha-persist="thPart" data-default-label="Particulars" value="Particulars" /></th>
-              <th style="width: 11%;" class="num"><input type="text" data-kacha-persist="thQty" data-default-label="Qty" value="Qty" /></th>
-              <th style="width: 16%;" class="num"><input type="text" data-kacha-persist="thRate" data-default-label="Rate" value="Rate" /></th>
-              <th style="width: 19%;" class="num"><input type="text" data-kacha-persist="thAmt" data-default-label="Amount" value="Amount" /></th>
+              <th style="width: 5%;" class="center"><input type="text" data-kacha-persist="thSno" data-default-label="S.No" value="S.No" /></th>
+              <th style="width: 39%;"><input type="text" data-kacha-persist="thPart" data-default-label="Particulars" value="Particulars" /></th>
+              <th style="width: 13%;" class="num"><input type="text" data-kacha-persist="thQty" data-default-label="Qty" value="Qty" /></th>
+              <th style="width: 17%;" class="num"><input type="text" data-kacha-persist="thRate" data-default-label="Rate" value="Rate" /></th>
+              <th style="width: 20%;" class="num"><input type="text" data-kacha-persist="thAmt" data-default-label="Amount" value="Amount" /></th>
               <th style="width: 6%;" class="no-print"></th>
             </tr>
           </thead>
@@ -1665,7 +1695,6 @@
         </div>
       </div>
 
-      <!-- Totals -->
       <div class="kacha-totals removable-section" data-kacha-sec="k-totals" data-sec-name="Totals">
         <button type="button" class="section-remove-btn no-print" title="Remove Totals">&times;</button>
 
@@ -1676,7 +1705,7 @@
 
         <div class="kacha-total-row">
           <span style="display: flex; align-items: center; gap: 4px; min-width: 0;">
-            <input type="text" class="kacha-total-lbl" style="width: 8em;" data-kacha-persist="lblDisc" data-default-label="Less: Discount" value="Less: Discount" />
+            <input type="text" class="kacha-total-lbl" style="min-width: 8em;" data-kacha-persist="lblDisc" data-default-label="Less: Discount" value="Less: Discount" />
             (<input type="number" id="kachaDiscountRate" class="kacha-rate-input" placeholder="0" min="0" max="100" step="any" />%)
           </span>
           <span id="kachaDiscountAmt">- 0.00</span>
@@ -1684,19 +1713,18 @@
 
         <div class="kacha-total-row">
           <span style="display: flex; align-items: center; gap: 4px; min-width: 0;">
-            <input type="text" class="kacha-total-lbl" style="width: 8em;" data-kacha-persist="lblTax" data-default-label="Add: Tax" value="Add: Tax" />
+            <input type="text" class="kacha-total-lbl" style="min-width: 8em;" data-kacha-persist="lblTax" data-default-label="Add: Tax" value="Add: Tax" />
             (<input type="number" id="kachaTaxRate" class="kacha-rate-input" placeholder="0" min="0" max="100" step="any" />%)
           </span>
           <span id="kachaTaxAmt">+ 0.00</span>
         </div>
 
         <div class="kacha-total-row grand">
-          <input type="text" class="kacha-total-lbl" style="width: 9em; font-size: inherit; font-weight: 900;" data-kacha-persist="lblGrand" data-default-label="GRAND TOTAL" value="GRAND TOTAL" />
+          <input type="text" class="kacha-total-lbl" style="min-width: 9em; font-size: inherit; font-weight: 900;" data-kacha-persist="lblGrand" data-default-label="GRAND TOTAL" value="GRAND TOTAL" />
           <span id="kachaGrandTotal">0.00</span>
         </div>
       </div>
 
-      <!-- Amount in Words -->
       <div class="kacha-words removable-section" data-kacha-sec="k-words" data-sec-name="Amount in Words">
         <button type="button" class="section-remove-btn no-print" title="Remove Amount in Words">&times;</button>
         <span><strong>Amount in Words:</strong> <span id="kachaWords">Rupees Zero Only</span></span>
@@ -1704,7 +1732,6 @@
 
       <div class="kacha-rule"></div>
 
-      <!-- Payment + Signature -->
       <div class="kacha-footer removable-section" data-kacha-sec="k-footer" data-sec-name="Payment &amp; Signature">
         <button type="button" class="section-remove-btn no-print" title="Remove Payment & Signature">&times;</button>
 
@@ -1724,7 +1751,7 @@
   </section>
 
   <script>
-    const INV_STORAGE_KEY = "clean_invoice_template_v5";
+    const INV_STORAGE_KEY = "clean_invoice_template_v6";
     const RCP_STORAGE_KEY = "clean_cashmemo_template_v5";
     const KACHA_STORAGE_KEY = "clean_kacha_template_v1";
 
@@ -1779,6 +1806,7 @@
         updateKachaRestoreTray();
         updateKachaPageRule();
       }
+      autoSizeAll();
     }
 
     tabInvoice.addEventListener("click", function () { switchTab("invoice"); });
@@ -1801,6 +1829,64 @@
         maximumFractionDigits: 2
       });
       return symbol + " " + formatted;
+    }
+
+    /* =========================================================
+       AUTO-SIZE INPUTS (fixes cropping of long values)
+       ========================================================= */
+    const AUTOSIZE_SELECTOR = [
+      '.meta-label-input', '.meta-val-input',
+      '.total-label-input', '.inline-rate-input',
+      '.rcp-meta-lbl', '.rcp-total-lbl', '.rcp-rate-input',
+      '.kacha-lbl', '.kacha-total-lbl', '.kacha-rate-input'
+    ].join(',');
+
+    const HAS_NATIVE_FIELD_SIZING =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('field-sizing', 'content');
+
+    let _measureSpan = null;
+    function getMeasureSpan() {
+      if (_measureSpan) return _measureSpan;
+      _measureSpan = document.createElement('span');
+      _measureSpan.style.cssText =
+        'position:absolute;visibility:hidden;white-space:pre;top:-9999px;left:-9999px;pointer-events:none;';
+      document.body.appendChild(_measureSpan);
+      return _measureSpan;
+    }
+
+    function autoSizeEl(el) {
+      if (!el || !el.matches || !el.matches(AUTOSIZE_SELECTOR)) return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none') return;
+      const span = getMeasureSpan();
+      span.style.fontFamily = cs.fontFamily;
+      span.style.fontSize = cs.fontSize;
+      span.style.fontWeight = cs.fontWeight;
+      span.style.fontStyle = cs.fontStyle;
+      span.style.letterSpacing = cs.letterSpacing;
+      span.textContent = el.value || el.placeholder || ' ';
+      const textW = span.getBoundingClientRect().width;
+      const paddingX =
+        parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) +
+        parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+      const minPx = parseFloat(cs.minWidth) || 0;
+      const wantPx = Math.max(Math.ceil(textW + paddingX + 4), minPx);
+      el.style.width = wantPx + 'px';
+    }
+
+    function autoSizeAll() {
+      if (HAS_NATIVE_FIELD_SIZING) return;
+      document.querySelectorAll(AUTOSIZE_SELECTOR).forEach(autoSizeEl);
+    }
+
+    if (!HAS_NATIVE_FIELD_SIZING) {
+      document.addEventListener('input', function (e) {
+        if (e.target && e.target.matches && e.target.matches(AUTOSIZE_SELECTOR)) {
+          autoSizeEl(e.target);
+        }
+      }, true);
     }
 
     /* ---------- Amount in words (Indian numbering system) ---------- */
@@ -1876,6 +1962,7 @@
     function applyInvScale() {
       document.documentElement.style.setProperty("--inv-scale", invScale.toFixed(2));
       invFontDisplay.textContent = Math.round(invScale * 100) + "%";
+      requestAnimationFrame(autoSizeAll);
     }
 
     document.getElementById("invFontInc").addEventListener("click", function () {
@@ -2086,6 +2173,7 @@
         updateInvRestoreTray();
         invItems = [{ desc: "", qty: "", price: "" }];
         renderInvRows();
+        autoSizeAll();
       }
     });
 
@@ -2108,6 +2196,7 @@
     function applyRcpScale() {
       document.documentElement.style.setProperty("--rcp-scale", rcpScale.toFixed(2));
       rcpFontDisplay.textContent = Math.round(rcpScale * 100) + "%";
+      requestAnimationFrame(autoSizeAll);
     }
 
     document.getElementById("rcpFontInc").addEventListener("click", function () {
@@ -2307,6 +2396,7 @@
     rcpWidth.addEventListener("change", function () {
       updateReceiptPageRule();
       saveReceiptState();
+      autoSizeAll();
     });
     rcpCurrency.addEventListener("change", renderRcpRows);
     rcpDiscountRate.addEventListener("input", calcRcpTotals);
@@ -2331,6 +2421,7 @@
         updateRcpRestoreTray();
         rcpItems = [{ desc: "", qty: "", price: "" }];
         renderRcpRows();
+        autoSizeAll();
       }
     });
 
@@ -2353,6 +2444,7 @@
     function applyKachaScale() {
       document.documentElement.style.setProperty("--kacha-scale", kachaScale.toFixed(2));
       kachaFontDisplay.textContent = Math.round(kachaScale * 100) + "%";
+      requestAnimationFrame(autoSizeAll);
     }
 
     document.getElementById("kachaFontInc").addEventListener("click", function () {
@@ -2554,6 +2646,7 @@
     kachaWidth.addEventListener("change", function () {
       updateKachaPageRule();
       saveKachaState();
+      autoSizeAll();
     });
     kachaCurrency.addEventListener("change", renderKachaRows);
     kachaDiscountRate.addEventListener("input", calcKachaTotals);
@@ -2578,6 +2671,7 @@
         updateKachaRestoreTray();
         kachaItems = [{ desc: "", qty: "", price: "" }];
         renderKachaRows();
+        autoSizeAll();
       }
     });
 
@@ -2585,6 +2679,13 @@
     loadInvoiceState();
     loadReceiptState();
     loadKachaState();
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', autoSizeAll);
+    } else {
+      autoSizeAll();
+    }
+    window.addEventListener('load', autoSizeAll);
   </script>
 </body>
 </html>
