@@ -140,6 +140,14 @@ button:focus-visible{ outline:2px solid #1d4ed8; outline-offset:2px; }
 .secondary{ background:var(--secondary); }
 .warning{ background:var(--warning); }
 
+/* ---------------- Hints ---------------- */
+.table-hint, .preview-hint{
+    font-size:11px;
+    color:var(--muted);
+    margin:0 0 8px 2px;
+    line-height:1.4;
+}
+
 /* ---------------- Upload ---------------- */
 .upload-box{
     border:2px dashed #cbd5e1;
@@ -398,8 +406,26 @@ button:focus-visible{ outline:2px solid #1d4ed8; outline-offset:2px; }
     page-break-inside:avoid;
     break-inside:avoid;
 }
-.sig-firm{ font-weight:700; }
+.sig-firm{ font-weight:700; min-height:1.2em; }
 .sig-space{ height:28px; }
+
+/* ---------------- Editable preview fields ---------------- */
+.editable{
+    cursor:text;
+    border-radius:4px;
+    outline:1px dashed transparent;
+    outline-offset:2px;
+    transition:outline-color .15s ease, background-color .15s ease;
+}
+.editable:hover{
+    outline-color:#93c5fd;
+    background:rgba(37,99,235,.04);
+}
+.editable:focus{
+    outline:2px solid #2563eb;
+    outline-offset:2px;
+    background:rgba(37,99,235,.06);
+}
 
 /* ---------------- Action bar ---------------- */
 .action-bar{
@@ -454,6 +480,11 @@ button:focus-visible{ outline:2px solid #1d4ed8; outline-offset:2px; }
         box-shadow:none !important;
         border-radius:0 !important;
         transform:none !important;
+    }
+
+    .editable{
+        outline:none !important;
+        background:transparent !important;
     }
 
     .print-table thead{ display:table-header-group; }
@@ -556,6 +587,9 @@ button:focus-visible{ outline:2px solid #1d4ed8; outline-offset:2px; }
     <!-- ================= ENTRY TABLE ================= -->
     <section class="card entry-card no-print">
         <h2 class="card-title">Payment Entry Table</h2>
+        <div class="table-hint">
+            Arrow keys move between cells · Enter jumps to the next row (creates one if needed) · Esc closes suggestions
+        </div>
 
         <div class="table-wrapper">
             <table class="entry-table">
@@ -588,23 +622,31 @@ button:focus-visible{ outline:2px solid #1d4ed8; outline-offset:2px; }
 
     <!-- ================= PREVIEW ================= -->
     <section class="preview-section">
+        <div class="preview-hint no-print">
+            Tip: Click any text in the preview to edit it — the payment table stays synced with the entry table.
+        </div>
+
         <div class="preview-wrapper">
             <div class="sheet-holder" id="sheetHolder">
                 <div class="a4-sheet portrait-mode" id="printSection">
 
-                    <div class="preview-heading" id="previewHeading"></div>
+                    <div class="preview-heading editable" id="previewHeading"
+                         contenteditable="true" spellcheck="false" title="Click to edit"></div>
 
                     <div class="letter-header">
-                        <div class="to-block">
+                        <div class="to-block editable" contenteditable="true" spellcheck="false" title="Click to edit">
                             <div class="to-label">To</div>
                             <div>The Branch Manager</div>
                             <div>ABC Bank</div>
                             <div>LA, Sector-22</div>
                         </div>
-                        <div class="date-block">Date: <span id="currentDate"></span></div>
+                        <div class="date-block editable" contenteditable="true" spellcheck="false" title="Click to edit">
+                            Date: <span id="currentDate"></span>
+                        </div>
                     </div>
 
-                    <div class="letter-text" id="letterText"></div>
+                    <div class="letter-text editable" id="letterText"
+                         contenteditable="true" spellcheck="false" title="Click to edit"></div>
 
                     <table class="print-table" id="printTable">
                         <colgroup>
@@ -629,7 +671,7 @@ button:focus-visible{ outline:2px solid #1d4ed8; outline-offset:2px; }
                         <tfoot id="previewFooter"></tfoot>
                     </table>
 
-                    <div class="signature-block">
+                    <div class="signature-block editable" contenteditable="true" spellcheck="false" title="Click to edit">
                         <div>Yours faithfully,</div>
                         <div class="sig-firm" id="signFirm"></div>
                         <div class="sig-space"></div>
@@ -669,10 +711,19 @@ const FIRM_COLORS = {
 
 const MAX_DROPDOWN_RESULTS = 60;
 
+/* Entry-table keyboard navigation: navigable columns, left → right */
+const NAV_SELECTORS = [".party-search", ".bankAccount", ".ifscCode", ".amount", ".mobileNumber"];
+
 /* ------------------------------ State ----------------------------------- */
 let partyMaster = [];
 let previewFontSize = 10;
 let autoFitEnabled = false;
+
+/* Editable-preview tracking */
+const dirty = { heading: false, letterText: false, signFirm: false };
+let lastAutoSignFirm = "";
+let defaultToHTML = "";
+let defaultDateHTML = "";
 
 /* ------------------------------ DOM refs -------------------------------- */
 const $ = (id) => document.getElementById(id);
@@ -1001,6 +1052,72 @@ function focusNextRow(row, selector){
     if(target) target.focus();
 }
 
+/* ------------------------------ Table keyboard navigation --------------- */
+
+function navColIndex(input){
+    for(let i = 0; i < NAV_SELECTORS.length; i++){
+        if(input.matches && input.matches(NAV_SELECTORS[i])) return i;
+    }
+    return -1;
+}
+
+function handleTableKeydown(e){
+    const target = e.target;
+    if(!target || target.tagName !== "INPUT") return;
+
+    const row = target.closest("tr");
+    if(!row) return;
+
+    const col = navColIndex(target);
+    if(col === -1) return;
+
+    const key = e.key;
+
+    /* Up / Down — move between rows, same column */
+    if(key === "ArrowUp" || key === "ArrowDown"){
+        e.preventDefault();
+        const dir = key === "ArrowUp" ? -1 : 1;
+        const nextRow = dir === 1 ? row.nextElementSibling : row.previousElementSibling;
+        if(!nextRow) return;
+        const nextInput = nextRow.querySelector(NAV_SELECTORS[col]);
+        if(nextInput) nextInput.focus();
+        return;
+    }
+
+    /* Left / Right — move between cells in the same row */
+    if(key === "ArrowLeft" || key === "ArrowRight"){
+        // Close any open autocomplete list in this row first.
+        const dd = row.querySelector(".dropdown");
+        if(dd && dd.classList.contains("open") && typeof dd._close === "function"){
+            dd._close();
+        }
+
+        const isReadonly = target.readOnly || target.classList.contains("readonly");
+
+        // Inside editable text fields, let the caret move until it hits an edge.
+        if(!isReadonly){
+            if(key === "ArrowLeft" && target.selectionStart > 0) return;
+            if(key === "ArrowRight" && target.selectionEnd < target.value.length) return;
+        }
+
+        e.preventDefault();
+        const dir = key === "ArrowLeft" ? -1 : 1;
+        const nextCol = col + dir;
+        if(nextCol < 0 || nextCol >= NAV_SELECTORS.length) return;
+
+        const nextInput = row.querySelector(NAV_SELECTORS[nextCol]);
+        if(nextInput) nextInput.focus();
+        return;
+    }
+
+    /* Enter — jump to the next row's party field (creates a row if needed) */
+    if(key === "Enter"){
+        e.preventDefault();
+        focusNextRow(row, ".party-search");
+        return;
+    }
+}
+
 /* ------------------------------ Autocomplete ---------------------------- */
 
 function closeAllDropdowns(except){
@@ -1173,6 +1290,11 @@ function attachAutocomplete(row){
         positionDropdown();
     });
 
+    /*
+     * Keys handled here only while the suggestion list is open.
+     * Everything else (arrows / Enter with the list closed) bubbles up to
+     * the table-navigation handler in handleTableKeydown().
+     */
     input.addEventListener("keydown", function(e){
         const items = dropdown.querySelectorAll(".dropdown-item");
         const isOpen = dropdown.classList.contains("open");
@@ -1180,33 +1302,33 @@ function attachAutocomplete(row){
         if(isOpen && items.length){
             if(e.key === "ArrowDown"){
                 e.preventDefault();
-                activeIndex = (activeIndex + 1) % items.length;
+                e.stopPropagation();
+                activeIndex++;
+                if(activeIndex >= items.length) activeIndex = 0;
                 highlight();
                 return;
             }
             if(e.key === "ArrowUp"){
                 e.preventDefault();
-                activeIndex = (activeIndex - 1 + items.length) % items.length;
+                e.stopPropagation();
+                activeIndex--;
+                if(activeIndex < 0) activeIndex = items.length - 1;
                 highlight();
                 return;
             }
             if(e.key === "Escape"){
                 e.preventDefault();
+                e.stopPropagation();
                 closeDropdown();
                 return;
             }
             if(e.key === "Enter"){
                 e.preventDefault();
+                e.stopPropagation();
                 const target = items[activeIndex] || items[0];
                 if(target) target.click();
                 return;
             }
-            return;
-        }
-
-        if(e.key === "Enter"){
-            e.preventDefault();
-            focusNextRow(row, ".party-search");
         }
     });
 
@@ -1234,21 +1356,6 @@ function attachAutocomplete(row){
         amountInput.value = isFinite(value) ? value.toFixed(2) : "";
         generatePreview();
     });
-
-    amountInput.addEventListener("keydown", function(e){
-        if(e.key !== "Enter") return;
-
-        e.preventDefault();
-
-        const raw = amountInput.value.trim();
-        if(raw !== ""){
-            const value = evaluateExpression(raw);
-            amountInput.value = isFinite(value) ? value.toFixed(2) : "";
-        }
-
-        generatePreview();
-        focusNextRow(row, ".party-search");
-    });
 }
 
 /* ------------------------------ Preview --------------------------------- */
@@ -1258,17 +1365,34 @@ function generatePreview(){
     const firm       = firmSelect.value;
     const account    = accountSelect.value;
     const cheque     = chequeInput.value;
+    const active     = document.activeElement;
 
-    $("previewHeading").textContent = letterType || "Payment Letter";
+    /* Heading — auto-updates unless the user edited it. */
+    const headingEl = $("previewHeading");
+    if(headingEl && !dirty.heading && active !== headingEl){
+        headingEl.textContent = letterType || "Payment Letter";
+    }
 
-    $("letterText").innerHTML =
-        "Please Debit party account from our saving account no. <b>" +
-        escapeHTML(account || "—") +
-        "</b> from cheque no. <b>" +
-        escapeHTML(cheque || "—") +
-        "</b>";
+    /* Letter body — auto-updates unless the user edited it. */
+    const letterTextEl = $("letterText");
+    if(letterTextEl && !dirty.letterText && active !== letterTextEl){
+        letterTextEl.innerHTML =
+            "Please Debit party account from our saving account no. <b>" +
+            escapeHTML(account || "—") +
+            "</b> from cheque no. <b>" +
+            escapeHTML(cheque || "—") +
+            "</b>";
+    }
 
-    $("signFirm").textContent = firm ? "For " + firm : "";
+    /* Signature firm — auto-updates unless the user edited it. */
+    const signFirmEl = $("signFirm");
+    const sigBlock = document.querySelector(".signature-block");
+    const sigFocused = sigBlock && (active === sigBlock || sigBlock.contains(active));
+    if(signFirmEl && !dirty.signFirm && !sigFocused){
+        const auto = firm ? "For " + firm : "";
+        signFirmEl.textContent = auto;
+        lastAutoSignFirm = auto;
+    }
 
     const body   = $("previewBody");
     const footer = $("previewFooter");
@@ -1399,9 +1523,14 @@ function resetForm(){
     chequeInput.value = "******";
     orientationSel.value = "portrait";
 
-    $("previewHeading").textContent = "";
-    $("letterText").innerHTML = "";
-    $("signFirm").textContent = "";
+    /* Restore preview fields that may have been edited. */
+    dirty.heading = dirty.letterText = dirty.signFirm = false;
+    lastAutoSignFirm = "";
+
+    const toBlock = document.querySelector(".to-block");
+    const dateBlock = document.querySelector(".date-block");
+    if(toBlock) toBlock.innerHTML = defaultToHTML;
+    if(dateBlock) dateBlock.innerHTML = defaultDateHTML;
 
     previewFontSize = 10;
     autoFitEnabled = false;
@@ -1454,17 +1583,30 @@ function setCurrentDate(){
 }
 
 function init(){
-    // Letter details
-    letterTypeSel.addEventListener("change", generatePreview);
-    firmSelect.addEventListener("change", populateAccounts);
-    accountSelect.addEventListener("change", generatePreview);
+    /* ---- Letter details ---- */
+    letterTypeSel.addEventListener("change", function(){
+        dirty.heading = false;
+        generatePreview();
+    });
+    firmSelect.addEventListener("change", function(){
+        dirty.signFirm = false;
+        populateAccounts();
+    });
+    accountSelect.addEventListener("change", function(){
+        dirty.letterText = false;
+        generatePreview();
+    });
     chequeInput.addEventListener("input", generatePreview);
+    chequeInput.addEventListener("change", function(){
+        dirty.letterText = false;
+        generatePreview();
+    });
     orientationSel.addEventListener("change", changeOrientation);
 
-    // Excel upload
+    /* ---- Excel upload ---- */
     excelFileInput.addEventListener("change", handleExcelUpload);
 
-    // Action bar
+    /* ---- Action bar ---- */
     $("btnAddRow").addEventListener("click", () => {
         const row = addRow();
         row.querySelector(".party-search").focus();
@@ -1477,7 +1619,31 @@ function init(){
     $("btnFontUp").addEventListener("click", increaseFont);
     $("btnReset").addEventListener("click", resetForm);
 
+    /* ---- Table keyboard navigation ---- */
+    tableBody.addEventListener("keydown", handleTableKeydown);
+
+    /* ---- Editable preview tracking ---- */
+    $("previewHeading").addEventListener("input", () => { dirty.heading = true; });
+    $("letterText").addEventListener("input", () => { dirty.letterText = true; });
+
+    const sigBlock = document.querySelector(".signature-block");
+    if(sigBlock){
+        sigBlock.addEventListener("input", function(){
+            const sf = $("signFirm");
+            if(!sf) return;
+            // Only flag the firm line when its text actually diverges from auto.
+            if(sf.textContent.trim() !== lastAutoSignFirm.trim()){
+                dirty.signFirm = true;
+            }
+        });
+    }
+
+    /* ---- Initial render ---- */
     setCurrentDate();
+
+    defaultToHTML = document.querySelector(".to-block").innerHTML;
+    defaultDateHTML = document.querySelector(".date-block").innerHTML;
+
     changeOrientation();
     addRow();
     addRow();
