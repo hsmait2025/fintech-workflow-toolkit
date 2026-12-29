@@ -15,18 +15,20 @@
             background: #f1f5ef;
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start;
             min-height: 100vh;
             margin: 0;
             padding: clamp(16px, 3vw, 32px);
         }
 
-        /* Container for Side-by-Side Layout */
+        /* ================================================================
+           LAYOUT
+           ================================================================ */
         .calculator {
             background: #f5faeb;
             padding: clamp(20px, 4vw, 32px);
             width: 100%;
-            max-width: 1000px;
+            max-width: 1040px;
             border-radius: 16px;
             box-shadow: 0 10px 30px rgba(135, 160, 98, 0.25);
         }
@@ -34,51 +36,20 @@
         .calculator h2 {
             text-align: center;
             margin-top: 0;
-            margin-bottom: 20px;
-            font-size: clamp(20px, 4vw, 24px);
+            margin-bottom: 6px;
+            font-size: clamp(20px, 4vw, 26px);
             color: #2c3e1b;
+            letter-spacing: -0.3px;
         }
 
-        .tab-buttons {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 24px;
-            background: #e4ebd2;
-            padding: 4px;
-            border-radius: 8px;
-            max-width: 500px;
-            margin-left: auto;
-            margin-right: auto;
+        .subtitle {
+            text-align: center;
+            margin: 0 0 22px;
+            font-size: 13px;
+            color: #616e53;
+            font-weight: 500;
         }
 
-        .tab-buttons button {
-            flex: 1;
-            padding: 10px 4px;
-            font-size: 14px;
-            font-weight: bold;
-            border: none;
-            background: transparent;
-            color: #4a5441;
-            cursor: pointer;
-            border-radius: 6px;
-            transition: all 0.15s ease;
-        }
-
-        .tab-buttons button.active {
-            background: #fff;
-            color: #1e2912;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        /* Side-by-Side Grid System */
         .split-layout {
             display: grid;
             grid-template-columns: 1fr;
@@ -86,9 +57,9 @@
             align-items: start;
         }
 
-        @media (min-width: 768px) {
+        @media (min-width: 800px) {
             .split-layout {
-                grid-template-columns: 1.1fr 1fr;
+                grid-template-columns: 1fr 1.12fr;
             }
         }
 
@@ -102,234 +73,549 @@
             top: 20px;
         }
 
-        label {
-            font-size: 13px;
-            margin-bottom: 6px;
-            display: block;
-            font-weight: 600;
-            color: #4a5441;
+        /* ================================================================
+           TABS
+           ================================================================ */
+        .tab-buttons {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 24px;
+            background: #e4ebd2;
+            padding: 4px;
+            border-radius: 10px;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
         }
 
+        .tab-buttons button {
+            flex: 1;
+            padding: 11px 8px;
+            font-size: 14px;
+            font-weight: 700;
+            border: none;
+            background: transparent;
+            color: #4a5441;
+            cursor: pointer;
+            border-radius: 7px;
+            transition: all 0.18s ease;
+        }
+
+        .tab-buttons button:hover {
+            color: #1e2912;
+        }
+
+        .tab-buttons button.active {
+            background: #fff;
+            color: #1e2912;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ================================================================
+           INPUTS — Field Groups, Wrappers, Hints
+           ================================================================ */
+        .field-group {
+            margin-bottom: 16px;
+        }
+
+        .field-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .field-header label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2c3e1b;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .field-hint {
+            font-size: 11.5px;
+            color: #8a9678;
+            margin: 0 0 6px 0;
+            line-height: 1.3;
+        }
+
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #7c9a51;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .tooltip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #dbe6ca;
+            color: #616e53;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: help;
+            margin-left: 2px;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+
+        /* ---------- BASE INPUT RULE (must come first) ---------- */
         input[type="text"] {
             width: 100%;
-            padding: 10px 12px;
+            padding: 11px 12px;
             font-size: 16px;
-            font-weight: bold;
-            margin-bottom: 14px;
-            border-radius: 6px;
-            border: 1px solid #b5c4a3;
+            font-weight: 700;
+            margin-bottom: 0;
+            border-radius: 8px;
+            border: 1.5px solid #b5c4a3;
             text-align: right;
             background: #fff;
             transition: border-color 0.2s, box-shadow 0.2s;
-            min-height: 44px;
+            min-height: 46px;
+            font-variant-numeric: tabular-nums;
         }
 
         input[type="text"]:focus {
             outline: none;
             border-color: #7c9a51;
-            box-shadow: 0 0 0 3px rgba(197, 225, 148, 0.4);
+            box-shadow: 0 0 0 3px rgba(197, 225, 148, 0.45);
         }
 
-        /* Readonly Field Styling */
+        input[type="text"]::placeholder {
+            color: #b5c4a3;
+            font-weight: 500;
+        }
+
+        /* ---------- Prefix / Suffix wrappers ----------
+           Higher specificity than the base rule above, so these
+           padding overrides ALWAYS win regardless of order. */
+        .input-with-prefix,
+        .input-with-suffix {
+            position: relative;
+        }
+
+        .input-with-prefix .prefix {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            font-weight: 700;
+            color: #7c9a51;
+            pointer-events: none;
+        }
+
+        .input-with-prefix input[type="text"] {
+            padding-left: 32px;
+        }
+
+        .input-with-suffix .suffix {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 16px;
+            font-weight: 700;
+            color: #7c9a51;
+            pointer-events: none;
+        }
+
+        .input-with-suffix input[type="text"] {
+            padding-right: 36px;
+        }
+
+        /* Readonly derived field */
+        .readonly-wrapper {
+            position: relative;
+        }
+
         .readonly-field {
             width: 100%;
-            padding: 10px 12px;
+            padding: 11px 12px;
             font-size: 16px;
-            font-weight: bold;
-            margin-bottom: 14px;
-            border-radius: 6px;
-            border: 1px solid #d0dbc0;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1.5px dashed #c5d4b3;
             text-align: right;
             background: #eaefe2;
             color: #2c3e1b;
-            min-height: 44px;
+            min-height: 46px;
             display: flex;
             align-items: center;
             justify-content: flex-end;
+            font-variant-numeric: tabular-nums;
         }
 
-        /* Radio Group Styling */
-        .radio-group {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 16px;
-            background: #eef2e3;
-            padding: 10px 12px;
-            border-radius: 6px;
-            border: 1px solid #b5c4a3;
+        .auto-badge {
+            position: absolute;
+            top: -7px;
+            right: 10px;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            background: #7c9a51;
+            color: #fff;
+            padding: 1px 6px;
+            border-radius: 4px;
         }
 
-        .radio-option {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 600;
-            color: #2c3e1b;
-            margin-bottom: 0;
-        }
-
-        .radio-option input[type="radio"] {
-            margin: 0;
-            cursor: pointer;
-            accent-color: #7c9a51;
-            width: 16px;
-            height: 16px;
-        }
-
+        /* ================================================================
+           TDS RATE BUTTONS
+           ================================================================ */
         .tds-buttons {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(75px, 1fr));
+            grid-template-columns: repeat(4, 1fr);
             gap: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 4px;
         }
 
         .tds-buttons button {
-            min-height: 44px;
+            min-height: 46px;
             padding: 10px 4px;
             font-size: 14px;
-            font-weight: bold;
-            border-radius: 6px;
-            border: 1px solid #a3b58c;
+            font-weight: 700;
+            border-radius: 8px;
+            border: 1.5px solid #a3b58c;
             background: #eef2e3;
             cursor: pointer;
             transition: all 0.15s ease;
+            color: #2c3e1b;
         }
 
         .tds-buttons button:hover {
             background: #e4ebd2;
+            border-color: #7c9a51;
         }
 
         .tds-buttons button.active {
             background: #c5e194;
-            color: #000000;
+            color: #1e2912;
             border-color: #5d7539;
             box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
         }
 
+        /* ================================================================
+           SEGMENTED CONTROL (GST toggle)
+           ================================================================ */
+        .segmented-control {
+            display: flex;
+            background: #e4ebd2;
+            border-radius: 9px;
+            padding: 3px;
+            margin-bottom: 4px;
+        }
+
+        .segmented-option {
+            flex: 1;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .segmented-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .segmented-option span {
+            display: block;
+            text-align: center;
+            padding: 9px 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #4a5441;
+            border-radius: 7px;
+            transition: all 0.15s ease;
+        }
+
+        .segmented-option input:checked + span {
+            background: #fff;
+            color: #1e2912;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.09);
+        }
+
+        /* ================================================================
+           BUTTONS
+           ================================================================ */
         .btn-calc {
             width: 100%;
-            min-height: 46px;
+            min-height: 48px;
             background: #7c9a51;
-            color: #ffn;
+            color: #fff;
             border: none;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 15px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
-            margin-top: 4px;
+            margin-top: 8px;
             margin-bottom: 8px;
-            transition: background 0.2s ease;
+            transition: background 0.2s ease, transform 0.1s ease;
+            letter-spacing: 0.2px;
         }
 
         .btn-calc:hover {
             background: #688341;
         }
 
-        .result {
-            background: #fcfff8;
-            padding: 18px;
-            border-radius: 10px;
-            border: 1px solid #e2ebd5;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
-        }
-
-        .result p {
-            margin: 10px 0;
-            font-size: 13px;
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .result p:first-child {
-            margin-top: 0;
-        }
-
-        .result p.section-header {
-            font-weight: bold;
-            color: #2c3e1b;
-            border-bottom: 1px solid #dbe6ca;
-            padding-bottom: 4px;
-            margin-top: 14px;
-            margin-bottom: 10px;
-            font-size: 14px;
-        }
-
-        .result p.highlight {
-            font-size: 15px;
-            font-weight: bold;
-            color: #1e2912;
-            background: #f0f7e6;
-            padding: 8px 10px;
-            border-radius: 6px;
-            margin-top: 12px;
-        }
-
-        .amount {
-            font-size: 14px;
-            font-weight: bold;
-            color: #1e2912;
-            word-break: break-all;
-        }
-
-        /* Small inline breakdown hint, e.g. (₹2,23,000.00 − ₹85,000.00) */
-        .sub-note {
-            display: block;
-            font-size: 11.5px;
-            font-weight: 500;
-            color: #616e53;
-            margin-top: 2px;
-            line-height: 1.3;
-        }
-
-        .words {
-            font-size: 13px;
-            font-style: italic;
-            color: #616e53;
-            line-height: 1.4;
-            margin-top: 14px !important;
-            display: block !important;
-            border-top: 1px dashed #e2ebd5;
-            padding-top: 12px;
-            text-align: left;
+        .btn-calc:active {
+            transform: scale(0.99);
         }
 
         .btn-clear {
             width: 100%;
             min-height: 44px;
-            background: #e57373;
-            color: #fff;
-            border: none;
-            border-radius: 6px;
-            font-size: 14px;
-            font-weight: bold;
+            background: transparent;
+            color: #b85c4b;
+            border: 1.5px solid #e0b8b0;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
             cursor: pointer;
             margin-top: 12px;
-            transition: background 0.2s ease;
+            transition: all 0.2s ease;
         }
 
         .btn-clear:hover {
-            background: #d32f2f;
+            background: #fdf0ed;
+            border-color: #b85c4b;
         }
 
-        /* Tiny auto-save hint under the reset button */
         .autosave-note {
             text-align: center;
-            font-size: 11px;
+            font-size: 10.5px;
             color: #8a9678;
             margin-top: 8px;
             letter-spacing: 0.2px;
+        }
+
+        /* ================================================================
+           RESULT CARDS
+           ================================================================ */
+        .result-card {
+            background: #fcfff8;
+            padding: 16px 18px;
+            border-radius: 12px;
+            border: 1px solid #e2ebd5;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.025);
+            margin-bottom: 14px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e8efdc;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2c3e1b;
+        }
+
+        .card-body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ================================================================
+           LINE ITEMS
+           ================================================================ */
+        .line-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 5px 0;
+            font-size: 13px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .line-label {
+            color: #616e53;
+            font-weight: 500;
+        }
+
+        .line-value {
+            color: #2c3e1b;
+            font-weight: 700;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .line-value.deduction {
+            color: #b85c4b;
+        }
+
+        .line-value.payable {
+            color: #3d7a41;
+        }
+
+        .sub-note {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: #8a9678;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
+
+        /* Highlighted payable row */
+        .highlight-payable {
+            background: #f0f7e6;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-top: 8px;
+            border-left: 3px solid #7c9a51;
+        }
+
+        .highlight-payable .line-label {
+            font-weight: 700;
+            color: #2c3e1b;
+            font-size: 13.5px;
+        }
+
+        .highlight-payable .line-value {
+            font-size: 15px;
+        }
+
+        /* ================================================================
+           THE EQUATION — visual math block
+           ================================================================ */
+        .equation {
+            background: #f8faf5;
+            border-radius: 10px;
+            padding: 14px 16px;
+            border: 1px solid #e2ebd5;
+            margin-bottom: 6px;
+        }
+
+        .eq-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 5px 0;
+            font-size: 13px;
+            gap: 10px;
+        }
+
+        .eq-label {
+            color: #616e53;
+            font-weight: 500;
+        }
+
+        .eq-value {
+            color: #2c3e1b;
+            font-weight: 700;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .eq-minus .eq-value {
+            color: #b85c4b;
+        }
+
+        .eq-rate .eq-value {
+            color: #7c9a51;
+        }
+
+        .eq-divider {
+            height: 1px;
+            background: #dbe6ca;
+            margin: 5px 0;
+        }
+
+        .eq-divider.eq-strong {
+            height: 2px;
+            background: #7c9a51;
+            margin: 7px 0;
+        }
+
+        .eq-final .eq-label {
+            font-weight: 700;
+            color: #2c3e1b;
+        }
+
+        .eq-final .eq-value {
+            font-size: 16px;
+        }
+
+        .eq-final.eq-deduction .eq-value {
+            color: #b85c4b;
+        }
+
+        .eq-final.eq-payable .eq-value {
+            color: #3d7a41;
+        }
+
+        .eq-note {
+            font-size: 11px;
+            color: #8a9678;
+            font-style: italic;
+            margin-top: 6px;
+            line-height: 1.4;
+            display: block;
+        }
+
+        /* ================================================================
+           WORDS
+           ================================================================ */
+        .words {
+            font-size: 13px;
+            font-style: italic;
+            color: #616e53;
+            line-height: 1.4;
+            margin: 14px 0 0 0;
+            text-align: left;
+        }
+
+        /* ================================================================
+           RESPONSIVE TWEAKS
+           ================================================================ */
+        @media (max-width: 500px) {
+            .eq-row {
+                font-size: 12px;
+            }
+            .eq-final .eq-value {
+                font-size: 14px;
+            }
+            .line-item {
+                font-size: 12.5px;
+            }
+            .tds-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
     </style>
 </head>
 <body>
 
 <div class="calculator">
-    <h2>TDS & Settlement Calculator</h2>
+    <h2>TDS &amp; Settlement Calculator</h2>
+    <p class="subtitle">See exactly which amount TDS is deducted on — no guesswork.</p>
 
     <!-- Navigation Tabs -->
     <div class="tab-buttons">
@@ -337,95 +623,264 @@
         <button onclick="switchTab('tally')">Advance Settlement</button>
     </div>
 
-    <!-- TAB 1: Standard Basic TDS -->
+    <!-- ================================================================
+         TAB 1: Standard Basic TDS
+         ================================================================ -->
     <div id="tab-basic" class="tab-content active">
         <div class="split-layout">
             <!-- Left Side Inputs -->
             <div class="input-panel">
-                <label for="amount">Gross Amount (₹)</label>
-                <input type="text" id="amount" placeholder="" inputmode="decimal">
-
-                <label>Select TDS Rate</label>
-                <div class="tds-buttons" id="basic-tds-buttons">
-                    <button class="active" onclick="selectBasicTDS(0.1, this)">0.1%</button>
-                    <button onclick="selectBasicTDS(1, this)">1%</button>
-                    <button onclick="selectBasicTDS(2, this)">2%</button>
-                    <button onclick="selectBasicTDS(10, this)">10%</button>
+                <div class="field-group">
+                    <div class="field-header">
+                        <label for="amount">Gross Amount</label>
+                        <span class="tooltip" title="The total invoice amount before any TDS deduction">?</span>
+                    </div>
+                    <p class="field-hint">Total amount on which TDS is calculated</p>
+                    <div class="input-with-prefix">
+                        <span class="prefix">₹</span>
+                        <input type="text" id="amount" placeholder="e.g. 1,00,000" inputmode="decimal">
+                    </div>
                 </div>
 
-                <button class="btn-calc" onclick="runBasicCalculation()">Calculate</button>
+                <div class="field-group">
+                    <div class="field-header">
+                        <label>Select TDS Rate</label>
+                        <span class="tooltip" title="The applicable TDS percentage — choose from the common slabs or type a custom rate">?</span>
+                    </div>
+                    <p class="field-hint">Choose the TDS percentage applicable to this payment</p>
+                    <div class="tds-buttons" id="basic-tds-buttons">
+                        <button class="active" onclick="selectBasicTDS(0.1, this)">0.1%</button>
+                        <button onclick="selectBasicTDS(1, this)">1%</button>
+                        <button onclick="selectBasicTDS(2, this)">2%</button>
+                        <button onclick="selectBasicTDS(10, this)">10%</button>
+                    </div>
+                </div>
+
+                <button class="btn-calc" onclick="runBasicCalculation()">Calculate TDS</button>
             </div>
 
             <!-- Right Side Results -->
             <div class="result-panel">
-                <div class="result" id="result-basic">
-                    <p><span>TDS Amount:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>Net Amount Payable:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>Net Amount Payable (Rounded):</span> <span class="amount">₹0</span></p>
+                <div id="result-basic">
+                    <div class="result-card">
+                        <div class="card-body">
+                            <div class="equation">
+                                <div class="eq-row">
+                                    <span class="eq-label">Gross Amount</span>
+                                    <span class="eq-value">₹0.00</span>
+                                </div>
+                                <div class="eq-row eq-rate">
+                                    <span class="eq-label">TDS Rate</span>
+                                    <span class="eq-value">× 0%</span>
+                                </div>
+                                <div class="eq-divider eq-strong"></div>
+                                <div class="eq-row eq-final eq-deduction">
+                                    <span class="eq-label">TDS Deducted</span>
+                                    <span class="eq-value">₹0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="line-item" style="margin-top: 12px;">
+                                <span class="line-label">Net Amount Payable</span>
+                                <span class="line-value payable">₹0.00</span>
+                            </div>
+                            <div class="line-item">
+                                <span class="line-label">Net Amount Payable (Rounded)</span>
+                                <span class="line-value">₹0</span>
+                            </div>
+                        </div>
+                    </div>
                     <p class="words">Rupees Zero Only</p>
                 </div>
+                <button class="btn-clear" onclick="resetCalculator()">Clear Inputs</button>
+                <div class="autosave-note">Your inputs &amp; results are saved automatically</div>
             </div>
         </div>
     </div>
 
-    <!-- TAB 2: Tally Advance Settlement -->
+    <!-- ================================================================
+         TAB 2: Tally Advance Settlement
+         ================================================================ -->
     <div id="tab-tally" class="tab-content">
         <div class="split-layout">
             <!-- Left Side Inputs -->
             <div class="input-panel">
                 <!-- Step 1: Advance Amount -->
-                <label for="adv-party">1. Advance Amount (Gross Advance - ₹)</label>
-                <input type="text" id="adv-party" placeholder="" inputmode="decimal">
+                <div class="field-group">
+                    <div class="field-header">
+                        <span class="step-badge">1</span>
+                        <label for="adv-party">Advance Amount</label>
+                        <span class="tooltip" title="The gross advance already paid to the vendor. TDS on this advance is deducted at the rate below.">?</span>
+                    </div>
+                    <p class="field-hint">Gross advance already paid to the vendor</p>
+                    <div class="input-with-prefix">
+                        <span class="prefix">₹</span>
+                        <input type="text" id="adv-party" placeholder="e.g. 50,000" inputmode="decimal">
+                    </div>
+                </div>
 
                 <!-- Step 2: TDS Rate -->
-                <label for="tds-rate-input">2. TDS % Rate</label>
-                <input type="text" id="tds-rate-input" placeholder="" inputmode="decimal">
-
-                <!-- Step 3: Radio Options -->
-                <label>3. Invoice Type</label>
-                <div class="radio-group">
-                    <label class="radio-option">
-                        <input type="radio" name="gst-mode" value="with-gst" checked onclick="toggleGstMode()"> With GST
-                    </label>
-                    <label class="radio-option">
-                        <input type="radio" name="gst-mode" value="without-gst" onclick="toggleGstMode()"> Without GST
-                    </label>
+                <div class="field-group">
+                    <div class="field-header">
+                        <span class="step-badge">2</span>
+                        <label for="tds-rate-input">TDS Rate</label>
+                        <span class="tooltip" title="The applicable TDS percentage — e.g. 2 for 2%">?</span>
+                    </div>
+                    <p class="field-hint">TDS percentage applicable to this payment</p>
+                    <div class="input-with-suffix">
+                        <input type="text" id="tds-rate-input" placeholder="e.g. 2" inputmode="decimal">
+                        <span class="suffix">%</span>
+                    </div>
                 </div>
 
-                <!-- Dynamic Inputs Based on Radio Selection -->
-                <div id="mode-with-gst">
-                    <label for="inv-after-gst-manual">After GST</label>
-                    <input type="text" id="inv-after-gst-manual" placeholder="" inputmode="decimal">
+                <!-- Step 3: Invoice Type + Amount -->
+                <div class="field-group">
+                    <div class="field-header">
+                        <span class="step-badge">3</span>
+                        <label>Invoice Amount</label>
+                        <span class="tooltip" title="The total invoice value. TDS is always computed on the taxable (pre-GST) value.">?</span>
+                    </div>
+                    <p class="field-hint">Select whether your invoice includes GST</p>
 
-                    <label>Before GST (Auto-calculated @ 18%)</label>
-                    <div id="inv-before-gst-display" class="readonly-field">₹0.00</div>
+                    <div class="segmented-control">
+                        <label class="segmented-option">
+                            <input type="radio" name="gst-mode" value="with-gst" checked onclick="toggleGstMode()">
+                            <span>With GST</span>
+                        </label>
+                        <label class="segmented-option">
+                            <input type="radio" name="gst-mode" value="without-gst" onclick="toggleGstMode()">
+                            <span>Without GST</span>
+                        </label>
+                    </div>
+
+                    <!-- With GST -->
+                    <div id="mode-with-gst" style="margin-top: 12px;">
+                        <div class="field-group" style="margin-bottom: 10px;">
+                            <label for="inv-after-gst-manual" style="font-size: 12px; margin-bottom: 4px; display: block;">Invoice Amount (After GST)</label>
+                            <div class="input-with-prefix">
+                                <span class="prefix">₹</span>
+                                <input type="text" id="inv-after-gst-manual" placeholder="e.g. 1,18,000" inputmode="decimal">
+                            </div>
+                        </div>
+                        <div class="field-group" style="margin-bottom: 0;">
+                            <label style="font-size: 12px; margin-bottom: 4px; display: block;">Taxable Value (Before GST @ 18%)</label>
+                            <div class="readonly-wrapper">
+                                <div id="inv-before-gst-display" class="readonly-field">₹0.00</div>
+                                <span class="auto-badge">Auto</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Without GST -->
+                    <div id="mode-without-gst" style="display: none; margin-top: 12px;">
+                        <div class="field-group" style="margin-bottom: 0;">
+                            <label for="inv-amount-only" style="font-size: 12px; margin-bottom: 4px; display: block;">Invoice Amount (Taxable)</label>
+                            <div class="input-with-prefix">
+                                <span class="prefix">₹</span>
+                                <input type="text" id="inv-amount-only" placeholder="e.g. 1,00,000" inputmode="decimal">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <div id="mode-without-gst" style="display: none;">
-                    <label for="inv-amount-only">Invoice Amount</label>
-                    <input type="text" id="inv-amount-only" placeholder="" inputmode="decimal">
-                </div>
-
-                <button class="btn-calc" onclick="calculateTallySettlement()">Calculate</button>
+                <button class="btn-calc" onclick="calculateTallySettlement()">Calculate Settlement</button>
             </div>
 
             <!-- Right Side Results -->
             <div class="result-panel">
-                <div class="result" id="result-tally">
-                    <p class="section-header">1. On First Advance Paid</p>
-                    <p><span>Gross Advance Amount:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>TDS Deducted:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>Net Advance Paid to Vendor:</span> <span class="amount">₹0.00</span></p>
+                <div id="result-tally">
+                    <!-- Card 1: Advance Stage -->
+                    <div class="result-card">
+                        <div class="card-header">
+                            <span class="step-badge">1</span>
+                            <span class="card-title">On First Advance Paid</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="line-item">
+                                <span class="line-label">Gross Advance Amount</span>
+                                <span class="line-value">₹0.00</span>
+                            </div>
+                            <div class="line-item">
+                                <span class="line-label">TDS Deducted</span>
+                                <span class="line-value deduction">₹0.00</span>
+                            </div>
+                            <div class="line-item">
+                                <span class="line-label">Net Advance Paid to Vendor</span>
+                                <span class="line-value payable">₹0.00</span>
+                            </div>
+                        </div>
+                    </div>
 
-                    <p class="section-header">2. On the Remaining Balance Amount</p>
-                    <p><span>Remaining Gross Amount:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>TDS to be Deducted Now:</span> <span class="amount">₹0.00</span></p>
-                    <p class="highlight"><span>Net Balance Payable to Vendor:</span> <span class="amount">₹0.00</span></p>
+                    <!-- Card 2: Remaining Balance with visual equation -->
+                    <div class="result-card">
+                        <div class="card-header">
+                            <span class="step-badge">2</span>
+                            <span class="card-title">On Remaining Balance</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="equation">
+                                <div class="eq-row">
+                                    <span class="eq-label">Total Taxable Value</span>
+                                    <span class="eq-value">₹0.00</span>
+                                </div>
+                                <div class="eq-row eq-minus">
+                                    <span class="eq-label">Less: Advance Paid</span>
+                                    <span class="eq-value">− ₹0.00</span>
+                                </div>
+                                <div class="eq-divider"></div>
+                                <div class="eq-row">
+                                    <span class="eq-label">Remaining Taxable Base</span>
+                                    <span class="eq-value">₹0.00</span>
+                                </div>
+                                <div class="eq-row eq-rate">
+                                    <span class="eq-label">TDS Rate</span>
+                                    <span class="eq-value">× 0%</span>
+                                </div>
+                                <div class="eq-divider eq-strong"></div>
+                                <div class="eq-row eq-final eq-deduction">
+                                    <span class="eq-label">TDS to Deduct Now</span>
+                                    <span class="eq-value">₹0.00</span>
+                                </div>
+                            </div>
 
-                    <p class="section-header">Total Summary</p>
-                    <p><span>Total Gross Invoice:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>Total TDS Deposited:</span> <span class="amount">₹0.00</span></p>
-                    <p><span>Total Net Amount to Be Paid:</span> <span class="amount">₹0.00</span></p>
+                            <div class="line-item" style="margin-top: 12px;">
+                                <span class="line-label">Remaining Gross Amount
+                                    <span class="sub-note">(₹0.00 − ₹0.00)</span>
+                                </span>
+                                <span class="line-value">₹0.00</span>
+                            </div>
+                            <div class="line-item highlight-payable">
+                                <span class="line-label">Net Balance Payable to Vendor</span>
+                                <span class="line-value payable">₹0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Summary -->
+                    <div class="result-card">
+                        <div class="card-header">
+                            <span class="step-badge">3</span>
+                            <span class="card-title">Total Summary</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="line-item">
+                                <span class="line-label">Total Gross Invoice</span>
+                                <span class="line-value">₹0.00</span>
+                            </div>
+                            <div class="line-item">
+                                <span class="line-label">Total TDS Deposited
+                                    <span class="sub-note">(₹0.00 + ₹0.00)</span>
+                                </span>
+                                <span class="line-value deduction">₹0.00</span>
+                            </div>
+                            <div class="line-item">
+                                <span class="line-label">Total Net Amount to Be Paid
+                                    <span class="sub-note">(₹0.00 + ₹0.00)</span>
+                                </span>
+                                <span class="line-value payable">₹0.00</span>
+                            </div>
+                        </div>
+                    </div>
 
                     <p class="words">Rupees Zero Only</p>
                 </div>
@@ -441,18 +896,13 @@
 <script>
     /* ================================================================
        PERSISTENCE LAYER
-       ----------------------------------------------------------------
-       Every input change / calculation / tab switch is written to
-       localStorage, so closing the browser or the tab never loses the
-       last working record. The saved record is cleared ONLY when the
-       user presses "Restart / Clear Inputs".
        ================================================================ */
     const STORAGE_KEY = 'tds_settlement_calculator_v1';
     const BASIC_RATES = [0.1, 1, 2, 10];   // must match the buttons' order
 
-    let isRestoring = false;        // suppresses writes while restoring
-    let basicCalculated = false;    // was the Basic tab actually calculated?
-    let tallyCalculated = false;    // was the Tally tab actually calculated?
+    let isRestoring = false;
+    let basicCalculated = false;
+    let tallyCalculated = false;
 
     function collectState() {
         const activeTab = document.querySelector('.tab-content.active');
@@ -480,12 +930,10 @@
     }
 
     function saveState() {
-        if (isRestoring) return;   // never overwrite good data mid-restore
+        if (isRestoring) return;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(collectState()));
-        } catch (err) {
-            /* Storage unavailable (private mode / restricted file access) — fail silently */
-        }
+        } catch (err) { /* fail silently */ }
     }
 
     function clearSavedState() {
@@ -506,7 +954,6 @@
 
         isRestoring = true;
 
-        /* ---------- Basic tab ---------- */
         const basic = data.basic || {};
         if (typeof basic.amount === 'string') {
             document.getElementById('amount').value = basic.amount;
@@ -521,7 +968,6 @@
             }
         }
 
-        /* ---------- Tally tab ---------- */
         const tally = data.tally || {};
         if (typeof tally.advParty === 'string') advPartyInput.value = tally.advParty;
         if (typeof tally.tdsRate === 'string') tdsRateInput.value = tally.tdsRate;
@@ -532,22 +978,18 @@
         const wantsWithoutGst = (tally.mode === 'without-gst');
         radios[wantsWithoutGst ? 1 : 0].checked = true;
 
-        // Set panel visibility directly (no reset side-effects)
         document.getElementById('mode-with-gst').style.display = wantsWithoutGst ? 'none' : 'block';
         document.getElementById('mode-without-gst').style.display = wantsWithoutGst ? 'block' : 'none';
 
-        // Refresh the auto-calculated "Before GST" preview
         updateBeforeGstDisplay();
 
-        /* ---------- Re-run the last calculation, if one was on screen ---------- */
         if (basic.calculated) runBasicCalculation();
         if (tally.calculated) calculateTallySettlement();
 
-        /* ---------- Restore the active tab (without stealing focus) ---------- */
         switchTab(data.activeTab === 'tab-tally' ? 'tally' : 'basic', false);
 
         isRestoring = false;
-        saveState();   // normalise the stored record after the round-trip
+        saveState();
     }
 
     /* -------- Global Keyboard Navigation & Event Listeners -------- */
@@ -555,18 +997,15 @@
         const activeTab = document.querySelector('.tab-content.active');
         const activeElem = document.activeElement;
 
-        // ENTER KEY: Navigate to next input field OR calculate if on final field
         if (e.key === 'Enter') {
-            const visibleInputs = Array.from(activeTab.querySelectorAll('input[type="text"]:not([style*="display: none"])'))
+            const visibleInputs = Array.from(activeTab.querySelectorAll('input[type="text"]'))
                                        .filter(inp => inp.offsetParent !== null);
             const currentIndex = visibleInputs.indexOf(activeElem);
 
             if (currentIndex !== -1 && currentIndex < visibleInputs.length - 1) {
-                // Focus next input field
                 e.preventDefault();
                 visibleInputs[currentIndex + 1].focus();
             } else {
-                // Last field or focused on calculate button -> Trigger calculation
                 e.preventDefault();
                 if (activeTab.id === 'tab-basic') {
                     runBasicCalculation();
@@ -577,9 +1016,8 @@
             return;
         }
 
-        // ARROW KEYS NAVIGATION
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-            const visibleInputs = Array.from(activeTab.querySelectorAll('input[type="text"]:not([style*="display: none"])'))
+            const visibleInputs = Array.from(activeTab.querySelectorAll('input[type="text"]'))
                                        .filter(inp => inp.offsetParent !== null);
             const currentIndex = visibleInputs.indexOf(activeElem);
 
@@ -591,11 +1029,10 @@
                 e.preventDefault();
             }
 
-            // Tab 1 Horizontal Arrow Navigation (TDS Buttons)
             if (activeTab.id === 'tab-basic' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 const tdsBtns = Array.from(document.querySelectorAll('#basic-tds-buttons button'));
                 const activeBtnIndex = tdsBtns.findIndex(btn => btn.classList.contains('active'));
-                
+
                 if (e.key === 'ArrowLeft' && activeBtnIndex > 0) {
                     tdsBtns[activeBtnIndex - 1].click();
                 } else if (e.key === 'ArrowRight' && activeBtnIndex < tdsBtns.length - 1) {
@@ -603,7 +1040,6 @@
                 }
             }
 
-            // Tab 2 Horizontal Arrow Navigation (GST Mode Radio)
             if (activeTab.id === 'tab-tally' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
                 const radios = Array.from(document.querySelectorAll('input[name="gst-mode"]'));
                 if (e.key === 'ArrowLeft') {
@@ -618,14 +1054,8 @@
 
     /* ================================================================
        NUMBER INPUT FORMATTING  (Indian grouping, caret-safe)
-       ----------------------------------------------------------------
-       • live formatting on every keystroke, caret kept in place
-       • decimals are NEVER invented — "312" stays "312" while typing
-       • blur only tidies the value, and skips entirely when the window
-         itself lost focus (user switched apps/tabs to verify something)
        ================================================================ */
 
-    /* Indian digit grouping: last 3 digits, then groups of 2 */
     function groupIndianDigits(intDigits) {
         if (intDigits.length <= 3) return intDigits;
         const lastThree = intDigits.slice(-3);
@@ -633,7 +1063,6 @@
         return rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + lastThree;
     }
 
-    /* Format a raw string WITHOUT forcing decimals or altering partial input */
     function formatIndianInput(value) {
         if (value === null || value === undefined) return '';
         let raw = value.toString().trim();
@@ -657,7 +1086,6 @@
             decPart = raw.slice(firstDot + 1).replace(/[^0-9]/g, '');
         }
 
-        // strip leading zeros, but keep a single zero when a decimal follows
         intPart = intPart.replace(/^0+(?=\d)/, '');
         if (intPart === '' && decPart !== null) intPart = '0';
 
@@ -667,7 +1095,6 @@
         return (negative && result !== '' ? '-' : '') + result;
     }
 
-    /* Format the field value live and restore the caret position */
     function formatNumberFieldKeepingCaret(input) {
         const originalValue = input.value;
         const originalCaret = (typeof input.selectionStart === 'number') ? input.selectionStart : originalValue.length;
@@ -675,7 +1102,6 @@
 
         if (formattedValue === originalValue) return;
 
-        // how many meaningful characters (digits / dot) sit before the caret
         const beforeCaret = originalValue.slice(0, originalCaret);
         const significantBefore = (beforeCaret.match(/[0-9.]/g) || []).length;
 
@@ -698,44 +1124,35 @@
             }
             try {
                 input.setSelectionRange(newCaret, newCaret);
-            } catch (err) { /* input type may not support selection */ }
+            } catch (err) { /* ignore */ }
         }
     }
 
-    /* Blur tidy-up: never invents decimals, never fires while user is away */
     function tidyUpNumberInput(input) {
         if (!input.value) return;
-
-        // If the window lost focus (user alt-tabbed / switched apps),
-        // leave the field exactly as typed — no reformatting at all.
         if (typeof document.hasFocus === 'function' && !document.hasFocus()) return;
 
         let tidied = formatIndianInput(input.value);
-        if (tidied.endsWith('.')) tidied = tidied.slice(0, -1);   // "312." -> "312"
+        if (tidied.endsWith('.')) tidied = tidied.slice(0, -1);
         if (tidied !== input.value) input.value = tidied;
     }
 
-    /* -------- Attach Input Event Listener: live formatting + reset results -------- */
     document.querySelectorAll('input[type="text"]').forEach(input => {
         input.addEventListener('input', (e) => {
-            // 1) Live, caret-safe formatting (never forces ".00")
             formatNumberFieldKeepingCaret(e.target);
 
             const activeTab = document.querySelector('.tab-content.active');
 
-            // 2) Auto-calculate Before GST on typing After GST
             if (e.target.id === 'inv-after-gst-manual') {
                 updateBeforeGstDisplay();
             }
 
-            // 3) Reset displayed results until Calculate is pressed again
             if (activeTab.id === 'tab-basic') {
                 resetBasicResultToZero();
             } else {
                 resetTallyResultToZero();
             }
 
-            // 4) Persist every keystroke
             saveState();
         });
     });
@@ -743,7 +1160,7 @@
     function updateBeforeGstDisplay() {
         const afterGstVal = parseIndianNumber(document.getElementById('inv-after-gst-manual').value);
         const beforeGstDisplay = document.getElementById('inv-before-gst-display');
-        
+
         if (afterGstVal > 0) {
             const beforeGstVal = afterGstVal / 1.18;
             beforeGstDisplay.innerText = `₹${formatIndian(beforeGstVal)}`;
@@ -752,40 +1169,187 @@
         }
     }
 
-    /* -------- Reset Functions for Results -------- */
-    function resetBasicResultToZero() {
-        basicCalculated = false;   // results are now stale/empty
-        document.getElementById('result-basic').innerHTML = `
-            <p><span>TDS Amount:</span> <span class="amount">₹0.00</span></p>
-            <p><span>Net Amount Payable:</span> <span class="amount">₹0.00</span></p>
-            <p><span>Net Amount Payable (Rounded):</span> <span class="amount">₹0</span></p>
-            <p class="words">Rupees Zero Only</p>
+    /* ================================================================
+       RESULT TEMPLATE BUILDERS
+       ================================================================ */
+
+    function buildBasicResultHTML(gross, rate, tds, net, roundedNet, words) {
+        const rateDisplay = rate > 0 ? `${rate}%` : '0%';
+        return `
+            <div class="result-card">
+                <div class="card-body">
+                    <div class="equation">
+                        <div class="eq-row">
+                            <span class="eq-label">Gross Amount</span>
+                            <span class="eq-value">₹${formatIndian(gross)}</span>
+                        </div>
+                        <div class="eq-row eq-rate">
+                            <span class="eq-label">TDS Rate</span>
+                            <span class="eq-value">× ${rateDisplay}</span>
+                        </div>
+                        <div class="eq-divider eq-strong"></div>
+                        <div class="eq-row eq-final eq-deduction">
+                            <span class="eq-label">TDS Deducted</span>
+                            <span class="eq-value">₹${formatIndian(tds)}</span>
+                        </div>
+                    </div>
+
+                    <div class="line-item" style="margin-top: 12px;">
+                        <span class="line-label">Net Amount Payable</span>
+                        <span class="line-value payable">₹${formatIndian(net)}</span>
+                    </div>
+                    <div class="line-item">
+                        <span class="line-label">Net Amount Payable (Rounded)</span>
+                        <span class="line-value">₹${roundedNet.toLocaleString('en-IN')}</span>
+                    </div>
+                </div>
+            </div>
+            <p class="words">Rupees ${words} Only</p>
         `;
+    }
+
+    function buildTallyResultHTML(d) {
+        const {
+            advanceAmount, tdsRate, advanceTds, netAdvancePaid,
+            tdsBase, remainingTdsBase, remainingTds,
+            remainingGross, netBalancePayable, roundedBalance,
+            totalInvoiceGross, totalTdsDeposited, totalNetPaid,
+            words
+        } = d;
+
+        let baseRowsHTML;
+        if (remainingTdsBase <= 0 && advanceAmount > 0) {
+            baseRowsHTML = `
+                <div class="eq-row eq-minus">
+                    <span class="eq-label">Less: Advance Paid</span>
+                    <span class="eq-value">− ₹${formatIndian(advanceAmount)}</span>
+                </div>
+                <div class="eq-divider"></div>
+                <div class="eq-row">
+                    <span class="eq-label">Remaining Taxable Base</span>
+                    <span class="eq-value">Nil</span>
+                </div>
+                <span class="eq-note">Advance already covers the full taxable value — no TDS is due on the remaining balance.</span>
+            `;
+        } else {
+            baseRowsHTML = `
+                <div class="eq-row eq-minus">
+                    <span class="eq-label">Less: Advance Paid</span>
+                    <span class="eq-value">− ₹${formatIndian(advanceAmount)}</span>
+                </div>
+                <div class="eq-divider"></div>
+                <div class="eq-row">
+                    <span class="eq-label">Remaining Taxable Base</span>
+                    <span class="eq-value">₹${formatIndian(remainingTdsBase)}</span>
+                </div>
+            `;
+        }
+
+        const rateDisplay = tdsRate > 0 ? `${tdsRate}%` : '0%';
+
+        return `
+            <div class="result-card">
+                <div class="card-header">
+                    <span class="step-badge">1</span>
+                    <span class="card-title">On First Advance Paid</span>
+                </div>
+                <div class="card-body">
+                    <div class="line-item">
+                        <span class="line-label">Gross Advance Amount</span>
+                        <span class="line-value">₹${formatIndian(advanceAmount)}</span>
+                    </div>
+                    <div class="line-item">
+                        <span class="line-label">TDS Deducted (@ ${rateDisplay})</span>
+                        <span class="line-value deduction">₹${formatIndian(advanceTds)}</span>
+                    </div>
+                    <div class="line-item">
+                        <span class="line-label">Net Advance Paid to Vendor</span>
+                        <span class="line-value payable">₹${formatIndian(netAdvancePaid)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="card-header">
+                    <span class="step-badge">2</span>
+                    <span class="card-title">On Remaining Balance</span>
+                </div>
+                <div class="card-body">
+                    <div class="equation">
+                        <div class="eq-row">
+                            <span class="eq-label">Total Taxable Value</span>
+                            <span class="eq-value">₹${formatIndian(tdsBase)}</span>
+                        </div>
+                        ${baseRowsHTML}
+                        <div class="eq-row eq-rate">
+                            <span class="eq-label">TDS Rate</span>
+                            <span class="eq-value">× ${rateDisplay}</span>
+                        </div>
+                        <div class="eq-divider eq-strong"></div>
+                        <div class="eq-row eq-final eq-deduction">
+                            <span class="eq-label">TDS to Deduct Now</span>
+                            <span class="eq-value">₹${formatIndian(remainingTds)}</span>
+                        </div>
+                    </div>
+
+                    <div class="line-item" style="margin-top: 12px;">
+                        <span class="line-label">Remaining Gross Amount
+                            <span class="sub-note">(₹${formatIndian(totalInvoiceGross)} − ₹${formatIndian(advanceAmount)})</span>
+                        </span>
+                        <span class="line-value">₹${formatIndian(remainingGross)}</span>
+                    </div>
+                    <div class="line-item highlight-payable">
+                        <span class="line-label">Net Balance Payable to Vendor</span>
+                        <span class="line-value payable">₹${formatIndian(netBalancePayable)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="card-header">
+                    <span class="step-badge">3</span>
+                    <span class="card-title">Total Summary</span>
+                </div>
+                <div class="card-body">
+                    <div class="line-item">
+                        <span class="line-label">Total Gross Invoice</span>
+                        <span class="line-value">₹${formatIndian(totalInvoiceGross)}</span>
+                    </div>
+                    <div class="line-item">
+                        <span class="line-label">Total TDS Deposited
+                            <span class="sub-note">(₹${formatIndian(advanceTds)} + ₹${formatIndian(remainingTds)})</span>
+                        </span>
+                        <span class="line-value deduction">₹${formatIndian(totalTdsDeposited)}</span>
+                    </div>
+                    <div class="line-item">
+                        <span class="line-label">Total Net Amount to Be Paid
+                            <span class="sub-note">(₹${formatIndian(netAdvancePaid)} + ₹${formatIndian(netBalancePayable)})</span>
+                        </span>
+                        <span class="line-value payable">₹${formatIndian(totalNetPaid)}</span>
+                    </div>
+                </div>
+            </div>
+
+            <p class="words">Rupees ${words} ${roundedBalance >= 0 ? 'Only' : ''}</p>
+        `;
+    }
+
+    function resetBasicResultToZero() {
+        basicCalculated = false;
+        document.getElementById('result-basic').innerHTML = buildBasicResultHTML(0, 0, 0, 0, 0, 'Zero');
     }
 
     function resetTallyResultToZero() {
-        tallyCalculated = false;   // results are now stale/empty
-        document.getElementById('result-tally').innerHTML = `
-            <p class="section-header">1. On First Advance Paid</p>
-            <p><span>Gross Advance Amount:</span> <span class="amount">₹0.00</span></p>
-            <p><span>TDS Deducted:</span> <span class="amount">₹0.00</span></p>
-            <p><span>Net Advance Paid to Vendor:</span> <span class="amount">₹0.00</span></p>
-
-            <p class="section-header">2. On the Remaining Balance Amount</p>
-            <p><span>Remaining Gross Amount:</span> <span class="amount">₹0.00</span></p>
-            <p><span>TDS to be Deducted Now:</span> <span class="amount">₹0.00</span></p>
-            <p class="highlight"><span>Net Balance Payable to Vendor:</span> <span class="amount">₹0.00</span></p>
-
-            <p class="section-header">Total Summary</p>
-            <p><span>Total Gross Invoice:</span> <span class="amount">₹0.00</span></p>
-            <p><span>Total TDS Deposited:</span> <span class="amount">₹0.00</span></p>
-            <p><span>Total Net Amount to Be Paid:</span> <span class="amount">₹0.00</span></p>
-
-            <p class="words">Rupees Zero Only</p>
-        `;
+        tallyCalculated = false;
+        document.getElementById('result-tally').innerHTML = buildTallyResultHTML({
+            advanceAmount: 0, tdsRate: 0, advanceTds: 0, netAdvancePaid: 0,
+            tdsBase: 0, remainingTdsBase: 0, remainingTds: 0,
+            remainingGross: 0, netBalancePayable: 0, roundedBalance: 0,
+            totalInvoiceGross: 0, totalTdsDeposited: 0, totalNetPaid: 0,
+            words: 'Zero'
+        });
     }
 
-    /* -------- Tab Switcher -------- */
     function switchTab(tabName, shouldFocus) {
         if (shouldFocus === undefined) shouldFocus = true;
 
@@ -805,7 +1369,6 @@
         saveState();
     }
 
-    /* -------- Utility Helpers -------- */
     function parseIndianNumber(value) {
         if (!value) return 0;
         const cleaned = value.toString().replace(/,/g, '');
@@ -850,12 +1413,8 @@
         const roundedNetAmount = Math.round(netAmount);
         const words = numberToWords(roundedNetAmount);
 
-        document.getElementById('result-basic').innerHTML = `
-            <p><span>TDS Amount (${basicCurrentRate}%):</span> <span class="amount">₹${formatIndian(tdsAmount)}</span></p>
-            <p><span>Net Amount Payable:</span> <span class="amount">₹${formatIndian(netAmount)}</span></p>
-            <p><span>Net Amount Payable (Rounded):</span> <span class="amount">₹${roundedNetAmount.toLocaleString('en-IN')}</span></p>
-            <p class="words">Rupees ${words} Only</p>
-        `;
+        document.getElementById('result-basic').innerHTML =
+            buildBasicResultHTML(amount, basicCurrentRate, tdsAmount, netAmount, roundedNetAmount, words);
 
         basicCalculated = true;
         saveState();
@@ -874,7 +1433,7 @@
 
     tallyInputs.forEach(input => {
         input.addEventListener('blur', () => {
-            tidyUpNumberInput(input);   // decimals are never forced here anymore
+            tidyUpNumberInput(input);
             saveState();
         });
     });
@@ -909,9 +1468,7 @@
             grossBeforeGst = grossAfterGst > 0 ? (grossAfterGst / 1.18) : 0;
         }
 
-        // Total invoice value as entered by the user (incl. GST where applicable)
         const totalInvoiceGross = grossAfterGst > 0 ? grossAfterGst : grossBeforeGst;
-        // TDS is always computed on the taxable (pre-GST) value
         const tdsBase = grossBeforeGst;
 
         /* ---- 1. Advance stage ---- */
@@ -920,25 +1477,11 @@
 
         /* ---- 2. Remaining balance stage ---- */
         const totalInvoiceTds = (tdsBase * tdsRate) / 100;
-
-        // TDS already deducted on advance is based on advanceAmount.
-        // So the remaining taxable base on which TDS is still due is:
-        // total taxable invoice value − advance amount (floored at zero).
         const rawRemainingTds = totalInvoiceTds - advanceTds;
         const remainingTds = Math.max(0, rawRemainingTds);
 
         const rawRemainingTdsBase = tdsBase - advanceAmount;
         const remainingTdsBase = Math.max(0, rawRemainingTdsBase);
-
-        // Human-readable math for the TDS line.
-        let remainingTdsNote;
-        if (tdsRate <= 0) {
-            remainingTdsNote = `(TDS rate is 0%, so no TDS is deducted)`;
-        } else if (rawRemainingTds <= 0) {
-            remainingTdsNote = `(Advance TDS ₹${formatIndian(advanceTds)} already covers total invoice TDS ₹${formatIndian(totalInvoiceTds)}; remaining taxable base = Nil)`;
-        } else {
-            remainingTdsNote = `(Taxable base remaining: ₹${formatIndian(tdsBase)} − ₹${formatIndian(advanceAmount)} = ₹${formatIndian(remainingTdsBase)}; @ ${tdsRate}% = ₹${formatIndian(remainingTds)})`;
-        }
 
         const remainingGross = totalInvoiceGross - advanceAmount;
         const netBalancePayable = remainingGross - remainingTds;
@@ -950,51 +1493,26 @@
 
         const words = roundedBalance >= 0 ? numberToWords(roundedBalance) : "Negative Balance / Overpaid";
 
-        document.getElementById('result-tally').innerHTML = `
-            <p class="section-header">1. On First Advance Paid</p>
-            <p><span>Gross Advance Amount:</span> <span class="amount">₹${formatIndian(advanceAmount)}</span></p>
-            <p><span>TDS Deducted (@ ${tdsRate}%):</span> <span class="amount">₹${formatIndian(advanceTds)}</span></p>
-            <p><span>Net Advance Paid to Vendor:</span> <span class="amount">₹${formatIndian(netAdvancePaid)}</span></p>
-
-            <p class="section-header">2. On the Remaining Balance Amount</p>
-            <p>
-                <span>Remaining Gross Amount
-                    <span class="sub-note">(₹${formatIndian(totalInvoiceGross)} − ₹${formatIndian(advanceAmount)})</span>:
-                </span>
-                <span class="amount">₹${formatIndian(remainingGross)}</span>
-            </p>
-            <p>
-                <span>TDS to be Deducted Now (@ ${tdsRate}%)
-                    <span class="sub-note">${remainingTdsNote}</span>:
-                </span>
-                <span class="amount">₹${formatIndian(remainingTds)}</span>
-            </p>
-            <p class="highlight"><span>Net Balance Payable to Vendor:</span> <span class="amount">₹${formatIndian(netBalancePayable)}</span></p>
-
-            <p class="section-header">Total Summary</p>
-            <p><span>Total Gross Invoice:</span> <span class="amount">₹${formatIndian(totalInvoiceGross)}</span></p>
-            <p>
-                <span>Total TDS Deposited
-                    <span class="sub-note">(₹${formatIndian(advanceTds)} + ₹${formatIndian(remainingTds)})</span>:
-                </span>
-                <span class="amount">₹${formatIndian(totalTdsDeposited)}</span>
-            </p>
-            <p>
-                <span>Total Net Amount to Be Paid
-                    <span class="sub-note">(₹${formatIndian(netAdvancePaid)} + ₹${formatIndian(netBalancePayable)})</span>:
-                </span>
-                <span class="amount">₹${formatIndian(totalNetPaid)}</span>
-            </p>
-
-            <p class="words">Rupees ${words} ${roundedBalance >= 0 ? 'Only' : ''}</p>
-        `;
+        document.getElementById('result-tally').innerHTML = buildTallyResultHTML({
+            advanceAmount, tdsRate, advanceTds, netAdvancePaid,
+            tdsBase, remainingTdsBase, remainingTds,
+            remainingGross, netBalancePayable, roundedBalance,
+            totalInvoiceGross, totalTdsDeposited, totalNetPaid,
+            words
+        });
 
         tallyCalculated = true;
         saveState();
     }
 
-    /* -------- Reset Functionality (ALSO CLEARS THE SAVED MEMORY) -------- */
     function resetCalculator() {
+        amountInput.value = '';
+        const btns = document.querySelectorAll('#basic-tds-buttons button');
+        btns.forEach(b => b.classList.remove('active'));
+        btns[0].classList.add('active');
+        basicCurrentRate = BASIC_RATES[0];
+        resetBasicResultToZero();
+
         advPartyInput.value = '';
         tdsRateInput.value = '';
         document.querySelectorAll('input[name="gst-mode"]')[0].checked = true;
@@ -1002,16 +1520,15 @@
         invAfterGstManual.value = '';
         document.getElementById('inv-before-gst-display').innerText = '₹0.00';
 
-        toggleGstMode();               // resets tally results + saves
+        document.getElementById('mode-with-gst').style.display = 'block';
+        document.getElementById('mode-without-gst').style.display = 'none';
         resetTallyResultToZero();
 
-        // Wipe the persisted record — this is the ONLY place memory is cleared
         clearSavedState();
         basicCalculated = false;
         tallyCalculated = false;
     }
 
-    /* -------- Indian Currency Number to Words -------- */
     function numberToWords(num) {
         if (num === 0) return "Zero";
 
@@ -1049,7 +1566,6 @@
         return result.trim();
     }
 
-    /* -------- Boot: restore the previous session, if any -------- */
     restoreState();
 </script>
 
