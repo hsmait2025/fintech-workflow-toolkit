@@ -920,7 +920,26 @@
 
         /* ---- 2. Remaining balance stage ---- */
         const totalInvoiceTds = (tdsBase * tdsRate) / 100;
-        const remainingTds = Math.max(0, totalInvoiceTds - advanceTds);
+
+        // TDS already deducted on advance is based on advanceAmount.
+        // So the remaining taxable base on which TDS is still due is:
+        // total taxable invoice value − advance amount (floored at zero).
+        const rawRemainingTds = totalInvoiceTds - advanceTds;
+        const remainingTds = Math.max(0, rawRemainingTds);
+
+        const rawRemainingTdsBase = tdsBase - advanceAmount;
+        const remainingTdsBase = Math.max(0, rawRemainingTdsBase);
+
+        // Human-readable math for the TDS line.
+        let remainingTdsNote;
+        if (tdsRate <= 0) {
+            remainingTdsNote = `(TDS rate is 0%, so no TDS is deducted)`;
+        } else if (rawRemainingTds <= 0) {
+            remainingTdsNote = `(Advance TDS ₹${formatIndian(advanceTds)} already covers total invoice TDS ₹${formatIndian(totalInvoiceTds)}; remaining taxable base = Nil)`;
+        } else {
+            remainingTdsNote = `(Taxable base remaining: ₹${formatIndian(tdsBase)} − ₹${formatIndian(advanceAmount)} = ₹${formatIndian(remainingTdsBase)}; @ ${tdsRate}% = ₹${formatIndian(remainingTds)})`;
+        }
+
         const remainingGross = totalInvoiceGross - advanceAmount;
         const netBalancePayable = remainingGross - remainingTds;
         const roundedBalance = Math.round(netBalancePayable);
@@ -944,7 +963,12 @@
                 </span>
                 <span class="amount">₹${formatIndian(remainingGross)}</span>
             </p>
-            <p><span>TDS to be Deducted Now (@ ${tdsRate}%):</span> <span class="amount">₹${formatIndian(remainingTds)}</span></p>
+            <p>
+                <span>TDS to be Deducted Now (@ ${tdsRate}%)
+                    <span class="sub-note">${remainingTdsNote}</span>:
+                </span>
+                <span class="amount">₹${formatIndian(remainingTds)}</span>
+            </p>
             <p class="highlight"><span>Net Balance Payable to Vendor:</span> <span class="amount">₹${formatIndian(netBalancePayable)}</span></p>
 
             <p class="section-header">Total Summary</p>
